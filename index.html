@@ -1,0 +1,3619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#08070c" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>THE HOUSE — 3D Horror Escape</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #08070c;
+      color: #ede6da;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* ================= ERROR BANNER ================= */
+    #error-banner {
+      position: fixed;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      max-width: 92vw;
+      background: rgba(160, 14, 14, 0.96);
+      border: 1px solid #ff9999;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      display: none;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    /* ================= ROTATE PHONE WARNING ================= */
+    #rotate-warning {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      background: rgba(6, 5, 8, 0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #rotate-warning.show { display: flex; }
+
+    .phone-icon {
+      width: 54px;
+      height: 92px;
+      border: 3px solid #d93636;
+      border-radius: 12px;
+      position: relative;
+      margin-bottom: 18px;
+      animation: rotatePhoneAnim 2s ease-in-out infinite;
+    }
+
+    .phone-icon::after {
+      content: "";
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 3px;
+      background: #d93636;
+      border-radius: 2px;
+    }
+
+    @keyframes rotatePhoneAnim {
+      0%, 20% { transform: rotate(0deg); }
+      55%, 80% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    #rotate-warning h2 { font-size: 19px; letter-spacing: 2px; margin-bottom: 8px; }
+    #rotate-warning p { font-size: 13px; color: #a99f94; max-width: 280px; margin-bottom: 16px; }
+
+    #btn-dismiss-rotate {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ================= OVERLAY EFFECTS ================= */
+    #danger-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 110px rgba(180, 0, 0, 0);
+      transition: box-shadow 0.14s ease;
+      z-index: 8;
+    }
+
+    #trap-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(0,0,0,0) 45%, rgba(160, 0, 0, 0.55) 100%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 9;
+    }
+
+    #trap-vignette.active { opacity: 1; }
+
+    #hide-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 10;
+    }
+
+    #hide-overlay.under-bed {
+      display: block;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.9) 26%, rgba(0,0,0,0.12) 40%, rgba(0,0,0,0.08) 76%, rgba(0,0,0,0.9) 100%);
+    }
+
+    #hide-overlay.in-closet {
+      display: block;
+      background: repeating-linear-gradient(to right, rgba(10, 6, 4, 0.92) 0px, rgba(10, 6, 4, 0.92) 44px, rgba(0, 0, 0, 0.12) 44px, rgba(0, 0, 0, 0.12) 60px);
+    }
+
+    #hide-overlay.in-locker {
+      display: block;
+      background: linear-gradient(to bottom, rgba(10,12,13,0.95) 0%, rgba(10,12,13,0.94) 28%, rgba(0,0,0,0.14) 31%, rgba(0,0,0,0.14) 42%, rgba(10,12,13,0.94) 45%, rgba(10,12,13,0.94) 54%, rgba(0,0,0,0.14) 57%, rgba(0,0,0,0.14) 68%, rgba(10,12,13,0.96) 71%, rgba(10,12,13,0.97) 100%);
+    }
+
+    /* ================= HUD ================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+      touch-action: none;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-card {
+      background: rgba(8, 8, 12, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    .day-row { display: flex; align-items: center; gap: 10px; }
+
+    #day-label {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      color: #e04141;
+      text-transform: uppercase;
+    }
+
+    #lives-row { font-size: 13px; letter-spacing: 2px; }
+    #tasks-panel { min-width: 210px; }
+
+    .tasks-header {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #c9b595;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 3px;
+    }
+
+    .task-item {
+      font-size: 10.5px;
+      color: #d6cfc4;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .task-item .box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.35);
+      font-size: 10px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .task-item.done { color: #7ee29a; text-decoration: line-through; opacity: 0.85; }
+    .task-item.done .box { border-color: #52d178; background: rgba(45, 165, 85, 0.35); color: #9effb8; }
+
+    .hud-top-right {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    #held-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(8, 8, 12, 0.8);
+      border: 1px solid rgba(255,255,255,0.18);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      color: #b7afa4;
+    }
+
+    #held-badge.active {
+      border-color: #f3c451;
+      color: #ffe7a3;
+      box-shadow: 0 0 10px rgba(243, 196, 81, 0.3);
+    }
+
+    .hud-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(10, 10, 15, 0.82);
+      color: #f2ece2;
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .hud-icon-btn.off { opacity: 0.45; }
+
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      margin: -3.5px 0 0 -3.5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.58);
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.9);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    #crosshair.active {
+      transform: scale(1.85);
+      background: #ffd452;
+      box-shadow: 0 0 12px rgba(255, 212, 82, 0.95);
+    }
+
+    #prompt-box {
+      position: absolute;
+      top: 56%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(6, 6, 10, 0.86);
+      border: 1px solid rgba(255, 212, 82, 0.6);
+      color: #fff2c2;
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: none;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    #trap-escape-ui {
+      position: absolute;
+      top: 63%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 234px;
+      background: rgba(25, 4, 4, 0.92);
+      border: 1.5px solid #ff4545;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: none;
+      text-align: center;
+    }
+
+    #trap-escape-ui.show { display: block; }
+    #trap-escape-ui span { display: block; font-size: 11px; font-weight: 900; color: #ff9c9c; margin-bottom: 6px; }
+    .trap-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.14); border-radius: 4px; overflow: hidden; }
+    #trap-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #ff3b3b, #ffd24c); }
+
+    #toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(125, 14, 14, 0.92);
+      border: 1px solid rgba(255, 115, 115, 0.55);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      text-align: center;
+      max-width: 56vw;
+      pointer-events: none;
+    }
+
+    #toast.show { opacity: 1; }
+
+    #day-banner {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(220, 40, 40, 0.55);
+      padding: 12px 26px;
+      border-radius: 12px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #day-banner.show { opacity: 1; }
+    #day-banner h2 { font-size: 28px; letter-spacing: 5px; color: #e23232; }
+    #day-banner p { font-size: 11px; letter-spacing: 1.8px; color: #ddd; margin-top: 4px; text-transform: uppercase; }
+
+    #room-label {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(235, 226, 212, 0.75);
+      text-shadow: 0 1px 5px #000;
+    }
+
+    /* ================= FLOATING VIRTUAL JOYSTICK ================= */
+    #joystick-hint {
+      position: absolute;
+      bottom: 24px;
+      left: max(24px, env(safe-area-inset-left));
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(255,255,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.34);
+      pointer-events: none;
+    }
+
+    #floating-joystick {
+      position: fixed;
+      width: 114px;
+      height: 114px;
+      margin-left: -57px;
+      margin-top: -57px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 16;
+    }
+
+    #floating-joystick.active { opacity: 1; }
+
+    #joystick-knob {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(235, 230, 222, 0.48);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      transform: translate(0px, 0px);
+    }
+
+    /* ================= ERGONOMIC THUMB ACTION CLUSTER ================= */
+    #thumb-controls {
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      right: max(14px, env(safe-area-inset-right));
+      width: 196px;
+      height: 148px;
+      pointer-events: none;
+    }
+
+    .thumb-btn {
+      position: absolute;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      background: rgba(14, 14, 20, 0.78);
+      color: #f4efe6;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .thumb-btn:active, .thumb-btn.pressed { transform: scale(0.91); }
+    .thumb-btn .ico { font-size: 18px; line-height: 1; }
+    .thumb-btn .lbl { font-size: 9px; font-weight: 900; letter-spacing: 0.6px; text-transform: uppercase; }
+
+    #btn-use { right: 0; bottom: 0; width: 76px; height: 76px; border-color: rgba(255, 255, 255, 0.38); }
+    #btn-use.highlight { background: rgba(220, 158, 22, 0.92); border-color: #ffe999; color: #161004; box-shadow: 0 0 18px rgba(255, 205, 65, 0.55); }
+    #btn-use.trap-alert { background: rgba(210, 32, 32, 0.94); border-color: #ffaaaa; color: #fff; animation: pulseBtn 0.5s infinite alternate; }
+    @keyframes pulseBtn { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+    #btn-crouch { right: 88px; bottom: 2px; width: 60px; height: 60px; }
+    #btn-crouch.active { background: rgba(70, 130, 190, 0.86); border-color: #a8d8ff; }
+
+    #btn-hide { right: 6px; bottom: 84px; width: 60px; height: 60px; }
+    #btn-hide.ready { background: rgba(45, 118, 195, 0.9); border-color: #a5d5ff; }
+    #btn-hide.hiding { background: rgba(190, 42, 42, 0.92); border-color: #ff9c9c; }
+
+    #btn-drop { right: 78px; bottom: 70px; width: 54px; height: 54px; opacity: 0.45; }
+    #btn-drop.can-drop { opacity: 1; border-color: rgba(255, 195, 110, 0.68); }
+
+    #desktop-hint {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: rgba(255,255,255,0.45);
+      background: rgba(0,0,0,0.45);
+      padding: 3px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* ================= FULLSCREEN OVERLAYS ================= */
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: radial-gradient(circle at center, rgba(32, 9, 13, 0.88) 0%, rgba(5, 4, 8, 0.94) 78%);
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .screen.hidden { display: none !important; }
+
+    .menu-grid {
+      width: 100%;
+      max-width: 720px;
+      background: rgba(12, 10, 15, 0.92);
+      border: 1px solid rgba(195, 40, 40, 0.48);
+      border-radius: 16px;
+      padding: 18px 22px;
+      box-shadow: 0 14px 52px rgba(0, 0, 0, 0.88);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .menu-single {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(12, 10, 15, 0.94);
+      border: 1px solid rgba(195, 40, 40, 0.48);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 14px 52px rgba(0, 0, 0, 0.88);
+    }
+
+    .title {
+      font-size: clamp(26px, 4.5vw, 38px);
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: #dc2828;
+      text-shadow: 0 0 24px rgba(220, 25, 25, 0.65);
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      letter-spacing: 2.2px;
+      color: #b7aa9b;
+      text-transform: uppercase;
+      margin: 4px 0 10px;
+    }
+
+    .engine-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffcf6e;
+      text-align: left;
+    }
+
+    .engine-status.ok { color: #86efac; border-color: rgba(134, 239, 172, 0.35); background: rgba(20, 90, 45, 0.28); }
+    .engine-status.err { color: #ff9c9c; border-color: rgba(255, 80, 80, 0.65); background: rgba(135, 18, 18, 0.45); }
+
+    .ghost-picker-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 11px;
+      padding: 9px 10px;
+      text-align: left;
+    }
+
+    #ghost-preview {
+      width: 56px;
+      height: 56px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 2px solid rgba(220, 40, 40, 0.7);
+      background: #141418;
+      flex-shrink: 0;
+    }
+
+    .ghost-picker-info { flex: 1; min-width: 0; }
+    .ghost-picker-info p { font-size: 11px; font-weight: 700; color: #ded6c9; margin-bottom: 2px; }
+    #ghost-status { font-size: 10px; color: #86efac; display: block; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ghost-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .file-btn {
+      display: inline-block;
+      background: #27242c;
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    #btn-use-frames { display: none; background: #1e3326; border-color: rgba(134, 239, 172, 0.45); color: #b7f7cd; }
+    #ghost-file-input { display: none; }
+
+    .briefing {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #bdb4a7;
+      background: rgba(0,0,0,0.42);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .briefing strong { color: #f4eadb; }
+
+    .primary-btn {
+      width: 100%;
+      padding: 15px 18px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #cb1f1f, #7d0c0c);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(195, 25, 25, 0.48);
+      touch-action: manipulation;
+    }
+
+    .primary-btn:active { transform: scale(0.97); }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 16px;
+      border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 9px;
+      background: rgba(255,255,255,0.07);
+      color: #eee;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .setting-row {
+      margin: 14px 0;
+      text-align: left;
+      background: rgba(255,255,255,0.04);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .setting-row label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #e6dfd3; margin-bottom: 8px; }
+    .setting-row input[type="range"] { width: 100%; accent-color: #d93636; height: 6px; cursor: pointer; }
+
+    #jumpscare-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 180;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #jumpscare-overlay.active { display: flex; animation: strobeBg 0.085s infinite; }
+
+    #jumpscare-img {
+      width: 118vw;
+      height: 118vh;
+      object-fit: cover;
+      filter: contrast(1.48) saturate(1.38) brightness(1.06);
+      animation: violentShake 0.068s infinite;
+    }
+
+    @keyframes violentShake {
+      0%   { transform: translate(-24px, -18px) scale(1.16) rotate(-4deg); }
+      20%  { transform: translate(26px, 16px) scale(1.25) rotate(5deg); }
+      40%  { transform: translate(-20px, 24px) scale(1.18) rotate(-6deg); }
+      60%  { transform: translate(24px, -24px) scale(1.28) rotate(4deg); }
+      80%  { transform: translate(-28px, 10px) scale(1.20) rotate(-3deg); }
+      100% { transform: translate(18px, -14px) scale(1.25) rotate(6deg); }
+    }
+
+    @keyframes strobeBg {
+      0%   { background: #000; }
+      50%  { background: #940000; }
+      100% { background: #1a0000; }
+    }
+
+
+    #timer-pill {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffe394;
+      background: rgba(255, 212, 82, 0.12);
+      border: 1px solid rgba(255, 212, 82, 0.35);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .win-summary-bn {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff3d1;
+      margin: 8px 0 14px;
+      line-height: 1.55;
+    }
+
+    .win-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .win-stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 212, 82, 0.35);
+      border-radius: 11px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .win-stat-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #cbbda6;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .win-stat-value {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffd54a;
+      line-height: 1.15;
+    }
+
+    .win-stat-sub {
+      font-size: 10.5px;
+      color: #a99f94;
+      margin-top: 3px;
+    }
+
+    #win-best-record {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #86efac;
+      margin-bottom: 14px;
+    }
+
+    #btn-install-app {
+      display: none;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #1f7a44, #124d2b);
+      border: 1px solid rgba(134, 239, 172, 0.5);
+      color: #e8ffef;
+    }
+
+    .stat-line { font-size: 13px; color: #d6cec2; margin: 8px 0 16px; line-height: 1.55; }
+
+    @media (max-width: 680px) {
+      .menu-grid { grid-template-columns: 1fr; max-width: 440px; gap: 12px; padding: 16px; }
+    }
+    @media (pointer: coarse) {
+      #desktop-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+  <div id="error-banner"></div>
+  <div id="danger-vignette"></div>
+  <div id="trap-vignette"></div>
+  <div id="hide-overlay"></div>
+
+  <!-- ROTATE PHONE WARNING -->
+  <div id="rotate-warning">
+    <div class="phone-icon"></div>
+    <h2>ROTATE YOUR PHONE</h2>
+    <p>THE HOUSE is built for smooth landscape gameplay. Please turn your device sideways.</p>
+    <button type="button" id="btn-dismiss-rotate">Continue Anyway</button>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="hud-card day-row">
+        <span id="day-label">DAY 1 OF 3</span>
+        <span id="lives-row">❤️❤️❤️</span>
+        <span id="timer-pill">⏱ 0s</span>
+      </div>
+      <div class="hud-card" id="tasks-panel">
+        <div class="tasks-header">MAIN DOOR TASKS (EXIT FOYER)</div>
+        <div class="task-item" id="task-planks"><span class="box"></span><span>Planks — Hammer (Basement)</span></div>
+        <div class="task-item" id="task-wire"><span class="box"></span><span>Wire — Pliers (Kitchen)</span></div>
+        <div class="task-item" id="task-padlock"><span class="box"></span><span>Padlock — Key (Library)</span></div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div id="held-badge">✋ EMPTY</div>
+      <button type="button" class="hud-icon-btn" id="btn-flashlight" title="Flashlight">🔦</button>
+      <button type="button" class="hud-icon-btn" id="btn-pause" title="Pause">⏸</button>
+    </div>
+
+    <div id="toast"></div>
+    <div id="day-banner">
+      <h2 id="day-banner-title">DAY 1</h2>
+      <p id="day-banner-sub">USE THE SIDE ROOMS TO AVOID GRANNY</p>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="prompt-box"></div>
+
+    <div id="trap-escape-ui">
+      <span>BEAR TRAP! HOLD [USE] TO BREAK FREE</span>
+      <div class="trap-bar-bg"><div id="trap-bar-fill"></div></div>
+    </div>
+
+    <div id="room-label">BEDROOM • UPPER FLOOR</div>
+    <div id="desktop-hint">WASD Move • Click Mouse Look • E Use • C Crouch • H Hide • G Drop • L Light • Esc Pause</div>
+
+    <div id="joystick-hint">MOVE</div>
+    <div id="floating-joystick"><div id="joystick-knob"></div></div>
+
+    <div id="thumb-controls">
+      <button type="button" class="thumb-btn" id="btn-use"><span class="ico">✋</span><span class="lbl">USE</span></button>
+      <button type="button" class="thumb-btn" id="btn-crouch"><span class="ico">🧎</span><span class="lbl">CROUCH</span></button>
+      <button type="button" class="thumb-btn" id="btn-hide"><span class="ico">🚪</span><span class="lbl">HIDE</span></button>
+      <button type="button" class="thumb-btn" id="btn-drop"><span class="ico">⬇️</span><span class="lbl">DROP</span></button>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div class="screen" id="start-screen">
+    <div class="menu-grid">
+      <div>
+        <div class="title">THE HOUSE</div>
+        <div class="subtitle">6 Rooms • 3D Survival Horror</div>
+        <div class="engine-status" id="engine-status">⏳ Loading Three.js 3D Engine...</div>
+        <div class="ghost-picker-box">
+          <img id="ghost-preview" alt="Ghost Preview" />
+          <div class="ghost-picker-info">
+            <p>3D Granny Face Photo</p>
+            <span id="ghost-status">Loading ghost image...</span>
+            <div class="ghost-btn-row">
+              <label class="file-btn" for="ghost-file-input">📷 Change Photo</label>
+              <button type="button" class="file-btn" id="btn-use-frames">🎞 Use Frames</button>
+            </div>
+            <input type="file" id="ghost-file-input" accept="image/*" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="briefing">
+          <strong>6 Connected Rooms (Loop Routes!):</strong><br>
+          Bedroom • <strong>Library (লাইব্রেরি)</strong> • <strong>Kitchen (রান্নাঘর)</strong> • Hallway • Exit Foyer • <strong>Basement (পাতাল ঘর)</strong>.<br><br>
+          <strong>3 Main Door Tasks:</strong><br>
+          1. <strong>Hammer</strong> (Basement workbench) → Pry Planks.<br>
+          2. <strong>Pliers</strong> (Kitchen drawer) → Cut Electric Wire.<br>
+          3. <strong>Master Key</strong> (Library desk drawer) → Unlock Padlock.
+        </div>
+        <button type="button" class="primary-btn" id="btn-start">ENTER HOUSE</button>
+        <button type="button" class="secondary-btn" id="btn-install-app">📲 INSTALL AS ANDROID APP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MENU -->
+  <div class="screen hidden" id="pause-screen">
+    <div class="menu-single">
+      <div class="title" style="font-size: 28px;">PAUSED</div>
+      <div class="subtitle">Game Settings</div>
+
+      <div class="setting-row">
+        <label for="sens-slider"><span>Camera Look Sensitivity</span><span id="sens-val">1.0x</span></label>
+        <input type="range" id="sens-slider" min="0.4" max="2.4" step="0.1" value="1.0" />
+      </div>
+
+      <button type="button" class="primary-btn" id="btn-resume">RESUME</button>
+      <button type="button" class="secondary-btn" id="btn-fullscreen-pause">⛶ FULLSCREEN</button>
+      <button type="button" class="secondary-btn" id="btn-mute-pause">SOUND: ON 🔊</button>
+      <button type="button" class="secondary-btn" id="btn-quit-pause">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="screen hidden" id="gameover-screen">
+    <div class="menu-single">
+      <div class="title">YOU DIED</div>
+      <div class="subtitle">Caught in The House</div>
+      <p class="stat-line" id="gameover-stats"></p>
+      <button type="button" class="primary-btn" id="btn-retry-gameover">TRY AGAIN</button>
+      <button type="button" class="secondary-btn" id="btn-menu-gameover">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- ESCAPED -->
+  <div class="screen hidden" id="win-screen">
+    <div class="menu-single" style="border-color: rgba(255, 212, 82, 0.65); max-width: 460px;">
+      <div class="title" style="color: #ffd54a;">YOU ESCAPED!</div>
+      <div class="subtitle">দরজা খুলে আপনি সফলভাবে পালিয়েছেন</div>
+      <p class="win-summary-bn" id="win-stats"></p>
+      <div class="win-stats-grid">
+        <div class="win-stat-box">
+          <div class="win-stat-label">মোট সময় / TIME</div>
+          <div class="win-stat-value" id="win-time-val">0 সেকেন্ড</div>
+          <div class="win-stat-sub" id="win-time-sub">0m 0s</div>
+        </div>
+        <div class="win-stat-box">
+          <div class="win-stat-label">লাইফ ফুরিয়েছে / LOST</div>
+          <div class="win-stat-value" id="win-lives-lost-val" style="color: #ff7b7b;">0টি</div>
+          <div class="win-stat-sub" id="win-lives-left-sub">বাকি ৩টি লাইফ</div>
+        </div>
+      </div>
+      <div id="win-best-record"></div>
+      <button type="button" class="primary-btn" id="btn-retry-win" style="background: linear-gradient(135deg, #c99716, #7a5808);">PLAY AGAIN</button>
+      <button type="button" class="secondary-btn" id="btn-menu-win">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- JUMPSCARE OVERLAY -->
+  <div id="jumpscare-overlay">
+    <img id="jumpscare-img" alt="Jumpscare" />
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. GLOBAL ERROR REPORTER & SAFE STORAGE
+      // =========================================================================
+      const $ = (id) => document.getElementById(id);
+      const errorBanner = $("error-banner");
+
+      function showFatalError(msg) {
+        if (!errorBanner) return;
+        errorBanner.textContent = "⚠ " + msg;
+        errorBanner.style.display = "block";
+      }
+
+      window.addEventListener("error", (ev) => {
+        showFatalError("JS Error: " + (ev.message || "Unknown error"));
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        showFatalError("Async Error: " + (ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason)));
+      });
+
+      const DEFAULT_GHOST_IMAGE = "data:image/jpeg;base64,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";
+      const STORAGE_KEY = "granny_custom_ghost_b64_v1";
+      const BEST_TIME_KEY = "the_house_best_time_sec_v1";
+
+      function safeStorageGet(k) {
+        try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (e) { return null; }
+      }
+      function safeStorageSet(k, v) {
+        try { if (window.localStorage) window.localStorage.setItem(k, v); } catch (e) {}
+      }
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const canvas = $("game-canvas");
+      const hud = $("hud");
+      const rotateWarning = $("rotate-warning");
+      const btnDismissRotate = $("btn-dismiss-rotate");
+      const dangerVignette = $("danger-vignette");
+      const trapVignette = $("trap-vignette");
+      const hideOverlay = $("hide-overlay");
+
+      const engineStatus = $("engine-status");
+      const dayLabel = $("day-label");
+      const livesRow = $("lives-row");
+      const timerPill = $("timer-pill");
+      const taskPlanksEl = $("task-planks");
+      const taskWireEl = $("task-wire");
+      const taskPadlockEl = $("task-padlock");
+      const heldBadge = $("held-badge");
+      const promptBox = $("prompt-box");
+      const crosshair = $("crosshair");
+      const toastEl = $("toast");
+      const dayBanner = $("day-banner");
+      const dayBannerTitle = $("day-banner-title");
+      const dayBannerSub = $("day-banner-sub");
+      const roomLabel = $("room-label");
+      const trapEscapeUI = $("trap-escape-ui");
+      const trapBarFill = $("trap-bar-fill");
+
+      const startScreen = $("start-screen");
+      const pauseScreen = $("pause-screen");
+      const gameoverScreen = $("gameover-screen");
+      const winScreen = $("win-screen");
+      const jumpscareOverlay = $("jumpscare-overlay");
+      const jumpscareImg = $("jumpscare-img");
+      const ghostPreview = $("ghost-preview");
+      const ghostStatus = $("ghost-status");
+      const ghostFileInput = $("ghost-file-input");
+      const btnUseFrames = $("btn-use-frames");
+
+      const btnStart = $("btn-start");
+      const btnInstallApp = $("btn-install-app");
+      const btnPause = $("btn-pause");
+      const btnResume = $("btn-resume");
+      const btnFullscreenPause = $("btn-fullscreen-pause");
+      const btnMutePause = $("btn-mute-pause");
+      const btnQuitPause = $("btn-quit-pause");
+      const sensSlider = $("sens-slider");
+      const sensVal = $("sens-val");
+      const btnRetryGameover = $("btn-retry-gameover");
+      const btnMenuGameover = $("btn-menu-gameover");
+      const btnRetryWin = $("btn-retry-win");
+      const btnMenuWin = $("btn-menu-win");
+
+      const btnUse = $("btn-use");
+      const btnCrouch = $("btn-crouch");
+      const btnHide = $("btn-hide");
+      const btnDrop = $("btn-drop");
+      const btnFlashlight = $("btn-flashlight");
+      const joystickHint = $("joystick-hint");
+      const floatingJoystick = $("floating-joystick");
+      const joystickKnob = $("joystick-knob");
+
+      // =========================================================================
+      // 3. ORIENTATION CHECK & OPTIONAL FULLSCREEN
+      // =========================================================================
+      let portraitDismissed = false;
+      function checkOrientation() {
+        try {
+          const isPortrait = window.innerHeight > window.innerWidth && window.innerWidth < 820;
+          rotateWarning.classList.toggle("show", isPortrait && !portraitDismissed);
+        } catch (e) {}
+      }
+      btnDismissRotate.addEventListener("click", () => {
+        portraitDismissed = true;
+        rotateWarning.classList.remove("show");
+      });
+      window.addEventListener("resize", checkOrientation);
+      window.addEventListener("orientationchange", checkOrientation);
+      checkOrientation();
+
+      function requestOptionalFullscreen() {
+        try {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement && typeof req === "function") {
+            const p = req.call(el);
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+          if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === "function") {
+            const p2 = window.screen.orientation.lock("landscape");
+            if (p2 && typeof p2.catch === "function") p2.catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 4. SAFE THREE.JS LOADER
+      // =========================================================================
+      const THREE_SOURCES = [
+        "./three.min.js",
+        "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+        "https://unpkg.com/three@0.128.0/build/three.min.js"
+      ];
+      let threeReadyPromise = null;
+
+      function loadScriptWithTimeout(src, timeoutMs) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          let done = false;
+          const timer = setTimeout(() => {
+            if (!done) {
+              done = true;
+              if (s.parentNode) s.parentNode.removeChild(s);
+              reject(new Error("Timeout: " + src));
+            }
+          }, timeoutMs);
+          s.src = src;
+          s.async = true;
+          s.onload = () => {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              if (typeof window.THREE !== "undefined") resolve(src);
+              else reject(new Error("No THREE global"));
+            }
+          };
+          s.onerror = () => {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              if (s.parentNode) s.parentNode.removeChild(s);
+              reject(new Error("Failed: " + src));
+            }
+          };
+          document.head.appendChild(s);
+        });
+      }
+
+      function ensureThreeLoaded(showAlertOnFail) {
+        if (typeof window.THREE !== "undefined") {
+          engineStatus.textContent = "✓ 3D Engine Ready — Tap ENTER HOUSE";
+          engineStatus.className = "engine-status ok";
+          return Promise.resolve(true);
+        }
+        if (threeReadyPromise) return threeReadyPromise;
+
+        threeReadyPromise = (async () => {
+          const ordered = navigator.onLine === false
+            ? THREE_SOURCES
+            : [THREE_SOURCES[1], THREE_SOURCES[2], THREE_SOURCES[3], THREE_SOURCES[0]];
+
+          for (let i = 0; i < ordered.length; i++) {
+            const url = ordered[i];
+            try {
+              await loadScriptWithTimeout(url, url.startsWith("./") ? 1800 : 7000);
+              engineStatus.textContent = "✓ 3D Engine Ready — Tap ENTER HOUSE";
+              engineStatus.className = "engine-status ok";
+              return true;
+            } catch (err) {}
+          }
+
+          threeReadyPromise = null;
+          const msg = "Offline Error: Three.js could not load. Turn on internet (or place three.min.js in the same folder) and tap ENTER HOUSE again.";
+          engineStatus.textContent = "⚠ " + msg;
+          engineStatus.className = "engine-status err";
+          if (showAlertOnFail) {
+            try { window.alert(msg); } catch (e) {}
+          }
+          return false;
+        })();
+
+        return threeReadyPromise;
+      }
+
+      // =========================================================================
+      // 5. GHOST FACE CUTOUT & FRAME MANAGER (NO BLACK BOX!)
+      // =========================================================================
+      const ghostMedia = {
+        mode: "STATIC",
+        staticSrc: "",
+        staticCanvas: null,
+        frames: [],
+        frameIdx: 0,
+        frameTimer: 0,
+        userPickedStatic: false,
+        onTextureReady: null
+      };
+
+      function makeFallbackGhostCanvas() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#c8c2b8"; ctx.beginPath(); ctx.ellipse(128, 128, 86, 108, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#080202";
+        ctx.beginPath(); ctx.ellipse(98, 112, 16, 11, 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(158, 112, 16, 11, -0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ff2b2b";
+        ctx.beginPath(); ctx.arc(98, 112, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(158, 112, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#120303"; ctx.beginPath(); ctx.ellipse(128, 174, 24, 30, 0, 0, Math.PI * 2); ctx.fill();
+        return c;
+      }
+
+      const fallbackCanvas = makeFallbackGhostCanvas();
+
+      function extractFaceOnlyCanvas(srcCanvas) {
+        const sw = srcCanvas.width || 256;
+        const sh = srcCanvas.height || 256;
+        const sctx = srcCanvas.getContext("2d");
+        let imgData;
+        try {
+          imgData = sctx.getImageData(0, 0, sw, sh);
+        } catch (e) {
+          return { faceCanvas: srcCanvas, scareUrl: null, webglSafe: false };
+        }
+
+        const data = imgData.data;
+        const xs = [], ys = [];
+        const xMinRoi = Math.floor(sw * 0.12), xMaxRoi = Math.ceil(sw * 0.88);
+        const yMinRoi = Math.floor(sh * 0.06), yMaxRoi = Math.ceil(sh * 0.86);
+        const step = Math.max(1, Math.floor(Math.min(sw, sh) / 140));
+
+        for (let y = yMinRoi; y < yMaxRoi; y += step) {
+          for (let x = xMinRoi; x < xMaxRoi; x += step) {
+            const idx = (y * sw + x) * 4;
+            if (data[idx + 3] < 120) continue;
+            const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+            if (r > 82 && g > 48 && b > 24 && r > g + 7 && g > b + 5 && (r - b) > 20 && (r - b) < 145) {
+              xs.push(x); ys.push(y);
+            }
+          }
+        }
+
+        let cx = sw * 0.5, cy = sh * 0.42;
+        let cropW = sw * 0.42, cropH = sh * 0.46;
+
+        if (xs.length >= 25) {
+          const sx = xs.slice().sort((a, b) => a - b);
+          const sy = ys.slice().sort((a, b) => a - b);
+          cx = sx[Math.floor(sx.length * 0.5)];
+          cy = sy[Math.floor(sy.length * 0.5)];
+
+          const rad = Math.max(sw, sh) * 0.24;
+          const cxs = [], cys = [];
+          for (let i = 0; i < xs.length; i++) {
+            if (Math.abs(xs[i] - cx) <= rad && Math.abs(ys[i] - cy) <= rad) {
+              cxs.push(xs[i]); cys.push(ys[i]);
+            }
+          }
+          if (cxs.length >= 16) {
+            cxs.sort((a, b) => a - b); cys.sort((a, b) => a - b);
+            const xLo = cxs[Math.floor(cxs.length * 0.08)], xHi = cxs[Math.floor(cxs.length * 0.92)];
+            const yLo = cys[Math.floor(cys.length * 0.08)], yHi = cys[Math.floor(cys.length * 0.92)];
+            cx = (xLo + xHi) * 0.5; cy = (yLo + yHi) * 0.5;
+            const fw = Math.max(sw * 0.16, (xHi - xLo) * 1.28);
+            const fh = Math.max(sh * 0.18, (yHi - yLo) * 1.32);
+            const base = Math.max(fw, fh * 0.88);
+            cropW = base; cropH = base * 1.14;
+          }
+        }
+
+        cropW = Math.min(sw, Math.max(48, cropW));
+        cropH = Math.min(sh, Math.max(54, cropH));
+        const sx0 = Math.max(0, Math.min(sw - cropW, cx - cropW * 0.5));
+        const sy0 = Math.max(0, Math.min(sh - cropH, cy - cropH * 0.52));
+
+        const outSize = 256;
+        const faceC = document.createElement("canvas");
+        faceC.width = outSize; faceC.height = outSize;
+        const fctx = faceC.getContext("2d");
+        fctx.drawImage(srcCanvas, sx0, sy0, cropW, cropH, 0, 0, outSize, outSize);
+
+        fctx.globalCompositeOperation = "source-atop";
+        const rimGrad = fctx.createRadialGradient(outSize * 0.5, outSize * 0.48, outSize * 0.24, outSize * 0.5, outSize * 0.5, outSize * 0.52);
+        rimGrad.addColorStop(0, "rgba(0,0,0,0)");
+        rimGrad.addColorStop(0.75, "rgba(18,12,14,0.22)");
+        rimGrad.addColorStop(1, "rgba(12,8,10,0.78)");
+        fctx.fillStyle = rimGrad;
+        fctx.fillRect(0, 0, outSize, outSize);
+
+        fctx.globalCompositeOperation = "destination-in";
+        fctx.save();
+        fctx.translate(outSize * 0.5, outSize * 0.5);
+        fctx.scale(0.84, 0.96);
+        const maskGrad = fctx.createRadialGradient(0, 0, outSize * 0.26, 0, 0, outSize * 0.49);
+        maskGrad.addColorStop(0, "rgba(255,255,255,1)");
+        maskGrad.addColorStop(0.72, "rgba(255,255,255,0.96)");
+        maskGrad.addColorStop(0.92, "rgba(255,255,255,0.38)");
+        maskGrad.addColorStop(1, "rgba(255,255,255,0)");
+        fctx.fillStyle = maskGrad;
+        fctx.beginPath(); fctx.arc(0, 0, outSize * 0.5, 0, Math.PI * 2); fctx.fill();
+        fctx.restore();
+        fctx.globalCompositeOperation = "source-over";
+
+        const scareC = document.createElement("canvas");
+        scareC.width = 320; scareC.height = 360;
+        const scCtx = scareC.getContext("2d");
+        const scareW = Math.min(sw, cropW * 1.25), scareH = Math.min(sh, cropH * 1.25);
+        const ssx = Math.max(0, Math.min(sw - scareW, cx - scareW * 0.5));
+        const ssy = Math.max(0, Math.min(sh - scareH, cy - scareH * 0.5));
+        scCtx.drawImage(srcCanvas, ssx, ssy, scareW, scareH, 0, 0, 320, 360);
+
+        let scareUrl = null;
+        try { scareUrl = scareC.toDataURL("image/jpeg", 0.88); } catch (e) {}
+        return { faceCanvas: faceC, scareUrl, webglSafe: true };
+      }
+
+      function imageToCanvasInfo(imgEl) {
+        const maxSide = 384;
+        let w = imgEl.naturalWidth || imgEl.width || 256;
+        let h = imgEl.naturalHeight || imgEl.height || 384;
+        if (w > maxSide || h > maxSide) {
+          const scale = maxSide / Math.max(w, h);
+          w = Math.max(1, Math.round(w * scale));
+          h = Math.max(1, Math.round(h * scale));
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(imgEl, 0, 0, w, h);
+        const faceInfo = extractFaceOnlyCanvas(c);
+        return { rawCanvas: c, canvas: faceInfo.faceCanvas, scareUrl: faceInfo.scareUrl, webglSafe: faceInfo.webglSafe };
+      }
+
+      function applyStaticGhostFromImage(imgEl, statusText, saveToStorage) {
+        try {
+          const info = imageToCanvasInfo(imgEl);
+          let rawSaveUrl = imgEl.src, previewUrl = imgEl.src, scareUrl = imgEl.src;
+          if (info.webglSafe) {
+            try { rawSaveUrl = info.rawCanvas.toDataURL("image/jpeg", 0.85); } catch (e) {}
+            try { previewUrl = info.canvas.toDataURL("image/png"); } catch (e) {}
+            scareUrl = info.scareUrl || rawSaveUrl;
+            ghostMedia.staticCanvas = info.canvas;
+          }
+          ghostMedia.mode = "STATIC";
+          ghostMedia.staticSrc = scareUrl;
+          ghostPreview.src = previewUrl;
+          jumpscareImg.src = scareUrl;
+          ghostStatus.textContent = statusText;
+          ghostStatus.style.color = "#86efac";
+          if (saveToStorage && rawSaveUrl && rawSaveUrl.startsWith("data:image")) {
+            safeStorageSet(STORAGE_KEY, rawSaveUrl);
+          }
+          if (typeof ghostMedia.onTextureReady === "function") ghostMedia.onTextureReady();
+        } catch (err) {
+          ghostStatus.textContent = "Using built-in ghost fallback";
+          ghostStatus.style.color = "#ffca6b";
+        }
+      }
+
+      function activateGhostFrames() {
+        if (ghostMedia.frames.length === 0) return;
+        ghostMedia.mode = "FRAMES";
+        ghostMedia.frameIdx = 0;
+        const first = ghostMedia.frames[0];
+        ghostPreview.src = first.scareUrl || first.src;
+        jumpscareImg.src = first.scareUrl || first.src;
+        ghostStatus.textContent = `Animated 3D Face: ${ghostMedia.frames.length} frames active ✓`;
+        ghostStatus.style.color = "#86efac";
+        if (typeof ghostMedia.onTextureReady === "function") ghostMedia.onTextureReady();
+      }
+
+      function probeGhostFramesFolder() {
+        const probeFirst = new Image();
+        probeFirst.onload = () => {
+          const info1 = imageToCanvasInfo(probeFirst);
+          ghostMedia.frames = [{ src: "./ghosts/ghost-1.png", img: probeFirst, canvas: info1.canvas, scareUrl: info1.scareUrl, webglSafe: info1.webglSafe, texture: null }];
+          btnUseFrames.style.display = "inline-block";
+          if (!ghostMedia.userPickedStatic) activateGhostFrames();
+
+          let nextIdx = 2;
+          function loadNext() {
+            if (nextIdx > 30) {
+              if (ghostMedia.mode === "FRAMES") ghostStatus.textContent = `Animated 3D Face: ${ghostMedia.frames.length} frames active ✓`;
+              return;
+            }
+            const path = `./ghosts/ghost-${nextIdx}.png`;
+            nextIdx++;
+            const im = new Image();
+            im.onload = () => {
+              const info = imageToCanvasInfo(im);
+              ghostMedia.frames.push({ src: path, img: im, canvas: info.canvas, scareUrl: info.scareUrl, webglSafe: info.webglSafe, texture: null });
+              loadNext();
+            };
+            im.onerror = () => loadNext();
+            im.src = path;
+          }
+          loadNext();
+        };
+        probeFirst.onerror = () => {};
+        probeFirst.src = "./ghosts/ghost-1.png";
+      }
+
+      function initGhostMedia() {
+        const fallbackUrl = fallbackCanvas.toDataURL("image/png");
+        ghostMedia.staticCanvas = fallbackCanvas;
+        ghostMedia.staticSrc = fallbackUrl;
+        ghostPreview.src = fallbackUrl;
+        jumpscareImg.src = fallbackUrl;
+
+        const saved = safeStorageGet(STORAGE_KEY);
+        const initialSrc = (saved && saved.startsWith("data:image")) ? saved : DEFAULT_GHOST_IMAGE;
+        const initialLabel = (saved && saved.startsWith("data:image")) ? "Saved face photo active ✓" : "Embedded face photo active ✓";
+
+        const img = new Image();
+        img.onload = () => {
+          applyStaticGhostFromImage(img, initialLabel, false);
+          probeGhostFramesFolder();
+        };
+        img.onerror = () => {
+          ghostStatus.textContent = "Tap 'Change Photo' to pick a photo";
+          ghostStatus.style.color = "#ffca6b";
+          probeGhostFramesFolder();
+        };
+        img.src = initialSrc;
+      }
+
+      ghostFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            ghostMedia.userPickedStatic = true;
+            applyStaticGhostFromImage(img, `Loaded: ${file.name} ✓`, true);
+          };
+          img.onerror = () => {
+            ghostStatus.textContent = "Invalid image file.";
+            ghostStatus.style.color = "#ff7b7b";
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      btnUseFrames.addEventListener("click", () => {
+        ghostMedia.userPickedStatic = false;
+        activateGhostFrames();
+      });
+
+      initGhostMedia();
+
+      // =========================================================================
+      // 6. SYNTHESIZED WEB AUDIO ENGINE
+      // =========================================================================
+      class HorrorAudio {
+        constructor() {
+          this.ctx = null; this.muted = false; this.masterGain = null;
+          this.noiseBuffer = null; this.droneStarted = false; this.heartbeatTimer = 0;
+        }
+        init() {
+          try {
+            if (this.ctx) {
+              if (this.ctx.state === "suspended") {
+                const p = this.ctx.resume();
+                if (p && typeof p.catch === "function") p.catch(() => {});
+              }
+              return;
+            }
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.muted ? 0 : 0.85;
+            this.masterGain.connect(this.ctx.destination);
+            const len = this.ctx.sampleRate * 2;
+            this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            this.startAmbientDrone();
+          } catch (e) { this.ctx = null; }
+        }
+        toggleMute() {
+          this.muted = !this.muted;
+          try {
+            if (this.masterGain && this.ctx) this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.05);
+          } catch (e) {}
+          btnMutePause.textContent = this.muted ? "SOUND: OFF 🔇" : "SOUND: ON 🔊";
+        }
+        startAmbientDrone() {
+          try {
+            if (!this.ctx || this.droneStarted) return;
+            this.droneStarted = true;
+            const now = this.ctx.currentTime;
+            const droneGain = this.ctx.createGain(); droneGain.gain.value = 0.11;
+            const filter = this.ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 175;
+            const osc1 = this.ctx.createOscillator(); osc1.type = "sawtooth"; osc1.frequency.value = 41.2;
+            const osc2 = this.ctx.createOscillator(); osc2.type = "triangle"; osc2.frequency.value = 42.6;
+            const lfo = this.ctx.createOscillator(); const lfoG = this.ctx.createGain();
+            lfo.frequency.value = 0.14; lfoG.gain.value = 75;
+            lfo.connect(lfoG); lfoG.connect(filter.frequency);
+            osc1.connect(filter); osc2.connect(filter); filter.connect(droneGain); droneGain.connect(this.masterGain);
+            osc1.start(now); osc2.start(now); lfo.start(now);
+          } catch (e) {}
+        }
+        playFootstep(vol, pitch, metallic) {
+          try {
+            if (!this.ctx || this.muted || !this.noiseBuffer) return;
+            const now = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuffer;
+            const f = this.ctx.createBiquadFilter(); f.type = metallic ? "bandpass" : "lowpass";
+            f.frequency.value = (metallic ? 780 : 260 + Math.random() * 90) * (pitch || 1);
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(Math.max(0.01, vol || 0.14), now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
+            src.start(now, Math.random() * 1.2, 0.12);
+          } catch (e) {}
+        }
+        playCreak(dur) {
+          try {
+            if (!this.ctx || this.muted) return;
+            const d = dur || 0.5, now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator(); osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(410, now + d * 0.45);
+            osc.frequency.exponentialRampToValueAtTime(110, now + d);
+            const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 600; f.Q.value = 7;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.2, now + 0.07);
+            g.gain.exponentialRampToValueAtTime(0.001, now + d);
+            osc.connect(f); f.connect(g); g.connect(this.masterGain);
+            osc.start(now); osc.stop(now + d + 0.02);
+          } catch (e) {}
+        }
+        playPickup() {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            [720, 1180].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator(); osc.type = "triangle"; osc.frequency.value = freq;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.001, now + i * 0.06);
+              g.gain.linearRampToValueAtTime(0.22, now + i * 0.06 + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.22);
+              osc.connect(g); g.connect(this.masterGain);
+              osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.25);
+            });
+          } catch (e) {}
+        }
+        playDropClatter() {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            [420, 290, 510].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator(); osc.type = "square";
+              osc.frequency.setValueAtTime(freq, now + i * 0.055);
+              osc.frequency.exponentialRampToValueAtTime(95, now + i * 0.055 + 0.09);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.24 / (i + 1), now + i * 0.055);
+              g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.11);
+              osc.connect(g); g.connect(this.masterGain);
+              osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.12);
+            });
+          } catch (e) {}
+        }
+        playWoodBreak() {
+          try {
+            if (!this.ctx || this.muted || !this.noiseBuffer) return;
+            const now = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuffer;
+            const f = this.ctx.createBiquadFilter(); f.type = "bandpass";
+            f.frequency.setValueAtTime(480, now); f.frequency.exponentialRampToValueAtTime(140, now + 0.35);
+            const g = this.ctx.createGain(); g.gain.setValueAtTime(0.55, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
+            src.start(now, 0, 0.4);
+          } catch (e) {}
+        }
+        playWireCut() {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator(); osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(1400, now); osc.frequency.exponentialRampToValueAtTime(180, now + 0.25);
+            const g = this.ctx.createGain(); g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(g); g.connect(this.masterGain); osc.start(now); osc.stop(now + 0.3);
+          } catch (e) {}
+        }
+        playUnlock(locked) {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator(); osc.type = locked ? "square" : "triangle";
+            osc.frequency.setValueAtTime(locked ? 115 : 340, now);
+            osc.frequency.exponentialRampToValueAtTime(locked ? 68 : 680, now + 0.2);
+            const g = this.ctx.createGain(); g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.connect(g); g.connect(this.masterGain); osc.start(now); osc.stop(now + 0.26);
+          } catch (e) {}
+        }
+        playBearTrapSnap() {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator(); osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(980, now); osc.frequency.exponentialRampToValueAtTime(75, now + 0.22);
+            const g = this.ctx.createGain(); g.gain.setValueAtTime(0.65, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(g); g.connect(this.masterGain); osc.start(now); osc.stop(now + 0.3);
+          } catch (e) {}
+        }
+        playHeartbeat(intensity) {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime, amp = Math.max(0.05, 0.3 * (intensity || 0.5));
+            [0, 0.16].forEach((off, idx) => {
+              const osc = this.ctx.createOscillator(); osc.type = "sine";
+              osc.frequency.setValueAtTime(idx === 0 ? 64 : 50, now + off);
+              osc.frequency.exponentialRampToValueAtTime(26, now + off + 0.14);
+              const g = this.ctx.createGain(); g.gain.setValueAtTime(amp, now + off); g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.15);
+              osc.connect(g); g.connect(this.masterGain); osc.start(now + off); osc.stop(now + off + 0.17);
+            });
+          } catch (e) {}
+        }
+        playJumpScareScream() {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime, dur = 1.45;
+            const shaper = this.ctx.createWaveShaper();
+            const curve = new Float32Array(256);
+            for (let i = 0; i < 256; i++) {
+              const x = (i * 2) / 256 - 1;
+              curve[i] = ((3 + 48) * x * 20 * (Math.PI / 180)) / (Math.PI + 48 * Math.abs(x));
+            }
+            shaper.curve = curve;
+            const outG = this.ctx.createGain(); outG.gain.setValueAtTime(0.95, now); outG.gain.exponentialRampToValueAtTime(0.01, now + dur);
+            shaper.connect(outG); outG.connect(this.masterGain);
+            [620, 910, 1280, 170].forEach((base, idx) => {
+              const osc = this.ctx.createOscillator(); osc.type = idx % 2 === 0 ? "sawtooth" : "square";
+              osc.frequency.setValueAtTime(base, now);
+              osc.frequency.exponentialRampToValueAtTime(base * (idx === 3 ? 0.35 : 1.75), now + 0.24);
+              osc.frequency.exponentialRampToValueAtTime(base * 0.55, now + dur);
+              const g = this.ctx.createGain(); g.gain.value = 0.28;
+              osc.connect(g); g.connect(shaper); osc.start(now); osc.stop(now + dur);
+            });
+            if (this.noiseBuffer) {
+              const n = this.ctx.createBufferSource(); n.buffer = this.noiseBuffer;
+              const nf = this.ctx.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.value = 1650;
+              const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.8, now); ng.gain.exponentialRampToValueAtTime(0.01, now + dur);
+              n.connect(nf); nf.connect(ng); ng.connect(shaper); n.start(now, 0, dur);
+            }
+          } catch (e) {}
+        }
+        playEscapeFanfare() {
+          try {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            [261.6, 329.6, 392.0, 523.25].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator(); osc.type = "triangle"; osc.frequency.value = freq;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.001, now + i * 0.12);
+              g.gain.linearRampToValueAtTime(0.2, now + i * 0.12 + 0.08);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 1.85);
+              osc.connect(g); g.connect(this.masterGain);
+              osc.start(now + i * 0.12); osc.stop(now + 1.9);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const audio = new HorrorAudio();
+
+      // =========================================================================
+      // 7. ENGINE & GAME STATE
+      // =========================================================================
+      let engineInitialized = false;
+      let animLoopStarted = false;
+      let scene, camera, renderer;
+      let flashlight, flashlightCone, beamMat, playerGlow;
+      let dustGeo, dustCount = 170;
+      let handRig, handTools, handSwingAnim = 0;
+      let grannyRig = null, grannyFaceMat = null, staticGhostTexture = null;
+      let bulbMeshes = [];
+      let colliders = [];
+      let wallColliders = [];
+      let interactables = [];
+      let hidingSpots = [];
+      let worldItems = [];
+      let allDrawers = [];
+      let bearTraps = [];
+      let hammerItem, pliersItem, keyItem;
+      let exitDoorPivot, exitDoorObj, plankGroup, elecWire, elecLedMat, masterPadlock;
+      let rustyMat;
+
+      const state = {
+        mode: "MENU",
+        lives: 3,
+        day: 1,
+        heldItem: null,
+        flashlightOn: true,
+        isCrouching: false,
+        isHiding: false,
+        currentHideSpot: null,
+        savedPos: { x: -7.2, y: 1.65, z: 0.8 },
+        savedYaw: -Math.PI / 2,
+        trappedBy: null,
+        trapProgress: 0,
+        holdingUse: false,
+        lookSensitivity: 1.0,
+        safeGraceTimer: 4.0,
+        startTime: 0,
+        elapsedSec: 0,
+        activeInteractable: null,
+        activeHideSpot: null,
+        toastTimeout: null,
+        bannerTimeout: null,
+        scareTimer: null
+      };
+
+      const player = {
+        x: -7.2, z: 0.8, y: 1.65, vx: 0, vz: 0,
+        eyeHeight: 1.65, yaw: -Math.PI / 2, pitch: 0,
+        radius: 0.35, walkBob: 0, stepAcc: 0
+      };
+
+      // 6-Room Connected Waypoint Graph (Bedroom, Hallway, Library, Kitchen, Foyer, Basement)
+      const waypoints = [
+        // BEDROOM (0-2)
+        { room: "bedroom",  x: -6.0, z: 0.8,  neighbors: [1, 2, 3] },
+        { room: "bedroom",  x: -6.0, z: -3.2, neighbors: [0, 7] },
+        { room: "bedroom",  x: -4.2, z: 0.8,  neighbors: [0, 3] },
+        // HALLWAY (3-6)
+        { room: "hallway",  x: -2.0, z: 0.8,  neighbors: [0, 2, 4] },
+        { room: "hallway",  x: 0.8,  z: -0.6, neighbors: [3, 5, 6, 10, 18] },
+        { room: "hallway",  x: 4.2,  z: -2.0, neighbors: [4, 6, 15] },
+        { room: "hallway",  x: 2.0,  z: 1.6,  neighbors: [4, 5, 18] },
+        // LIBRARY (7-10)
+        { room: "library",  x: -6.0, z: -5.0, neighbors: [1, 8] },
+        { room: "library",  x: -6.0, z: -8.5, neighbors: [7, 9] },
+        { room: "library",  x: 0.0,  z: -8.5, neighbors: [8, 10, 11] },
+        { room: "library",  x: 0.0,  z: -5.0, neighbors: [4, 9] },
+        // KITCHEN (11-14)
+        { room: "kitchen",  x: 2.0,  z: -8.5, neighbors: [9, 12] },
+        { room: "kitchen",  x: 5.2,  z: -8.5, neighbors: [11, 13] },
+        { room: "kitchen",  x: 9.2,  z: -8.5, neighbors: [12, 14] },
+        { room: "kitchen",  x: 9.2,  z: -5.0, neighbors: [13, 16] },
+        // EXIT FOYER (15-17)
+        { room: "foyer",    x: 6.0,  z: -2.0, neighbors: [5, 16] },
+        { room: "foyer",    x: 9.2,  z: -2.0, neighbors: [14, 15, 17] },
+        { room: "foyer",    x: 9.2,  z: 1.8,  neighbors: [16] },
+        // STAIRS & BASEMENT (18-25)
+        { room: "stairs",   x: 2.0,  z: 2.6,  neighbors: [4, 6, 19] },
+        { room: "stairs",   x: 2.0,  z: 5.8,  neighbors: [18, 20] },
+        { room: "basement", x: 2.0,  z: 9.6,  neighbors: [19, 21, 23] },
+        { room: "basement", x: -2.6, z: 10.6, neighbors: [20, 22] },
+        { room: "basement", x: -3.0, z: 15.8, neighbors: [21, 25] },
+        { room: "basement", x: 6.8,  z: 10.6, neighbors: [20, 24] },
+        { room: "basement", x: 7.4,  z: 16.0, neighbors: [23, 25] },
+        { room: "basement", x: 2.0,  z: 16.4, neighbors: [22, 24] }
+      ];
+
+      // Room patrol anchor waypoints so Granny truly roams room-to-room!
+      const roomPatrolAnchors = [0, 8, 9, 12, 13, 16, 17, 22, 24];
+
+      const granny = {
+        x: 9.2, z: -8.5, yaw: 0, state: "PATROL",
+        patrolTarget: 22, // Start by roaming down toward Basement / Foyer!
+        lastRoom: "kitchen",
+        idleTimer: 0,
+        searchPos: null,
+        searchTimer: 0,
+        stepTimer: 0,
+        walkPhase: 0,
+        trapCooldown: 34
+      };
+
+      const keysDown = {};
+      const joystick = { active: false, id: null, originX: 0, originY: 0, dx: 0, dy: 0 };
+      const lookTouch = { active: false, id: null, lastX: 0, lastY: 0 };
+
+      function getFloorHeight(x, z) {
+        if (z <= 2.8) return 0.0;
+        if (z >= 8.8) return -3.8;
+        if (x >= 0.4 && x <= 3.6) return ((z - 2.8) / 6.0) * -3.8;
+        return 0.0;
+      }
+
+      function showToast(msg, duration) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(state.toastTimeout);
+        state.toastTimeout = setTimeout(() => toastEl.classList.remove("show"), duration || 2500);
+      }
+
+      function showDayBanner(dayNum, subText) {
+        dayBannerTitle.textContent = "DAY " + dayNum;
+        dayBannerSub.textContent = subText;
+        dayBanner.classList.add("show");
+        clearTimeout(state.bannerTimeout);
+        state.bannerTimeout = setTimeout(() => dayBanner.classList.remove("show"), 2200);
+      }
+
+      function setTaskStatus(el, done, doneText, todoText) {
+        el.classList.toggle("done", done);
+        const box = el.querySelector(".box");
+        const label = el.querySelector("span:last-child");
+        if (box) box.textContent = done ? "✓" : "";
+        if (label) label.textContent = done ? doneText : todoText;
+      }
+
+      function updateHUD() {
+        dayLabel.textContent = `DAY ${state.day} OF 3`;
+        livesRow.textContent = "❤️".repeat(Math.max(0, state.lives)) + "🖤".repeat(Math.max(0, 3 - state.lives));
+
+        if (exitDoorObj) {
+          setTaskStatus(taskPlanksEl, exitDoorObj.planksRemoved, "Planks Removed", "Planks — Hammer (Basement)");
+          setTaskStatus(taskWireEl, exitDoorObj.wireCut, "Wire Cut", "Wire — Pliers (Kitchen)");
+          setTaskStatus(taskPadlockEl, exitDoorObj.padlockUnlocked, "Padlock Unlocked", "Padlock — Key (Library)");
+        }
+
+        if (handTools) {
+          Object.keys(handTools).forEach((k) => { handTools[k].visible = false; });
+        }
+        if (state.heldItem) {
+          const icons = { hammer: "🔨", pliers: "✂️", master_key: "🔑" };
+          heldBadge.textContent = `${icons[state.heldItem.id] || "✋"} ${state.heldItem.label.toUpperCase()}`;
+          heldBadge.classList.add("active");
+          if (handTools && handTools[state.heldItem.id]) handTools[state.heldItem.id].visible = true;
+          btnDrop.classList.add("can-drop");
+        } else {
+          heldBadge.textContent = "✋ EMPTY";
+          heldBadge.classList.remove("active");
+          btnDrop.classList.remove("can-drop");
+        }
+        btnCrouch.classList.toggle("active", state.isCrouching);
+      }
+
+      // =========================================================================
+      // 8. 3D SCENE BUILDER (6 ROOMS + LOOP PATHS + ROOM SIGNS + 3D GRANNY)
+      // =========================================================================
+      function makeTextureWithBump(size, drawFn, repeatX, repeatY) {
+        const albedoC = document.createElement("canvas");
+        const bumpC = document.createElement("canvas");
+        albedoC.width = bumpC.width = size;
+        albedoC.height = bumpC.height = size;
+        drawFn(albedoC.getContext("2d"), bumpC.getContext("2d"), size);
+        const toTex = (c) => {
+          const t = new THREE.CanvasTexture(c);
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(repeatX || 1, repeatY || 1);
+          return t;
+        };
+        return { map: toTex(albedoC), bumpMap: toTex(bumpC) };
+      }
+
+      function syncGhostSpriteTexture() {
+        if (!engineInitialized || !grannyFaceMat) return;
+        try {
+          if (ghostMedia.mode === "FRAMES" && ghostMedia.frames.length > 0) {
+            const f = ghostMedia.frames[ghostMedia.frameIdx % ghostMedia.frames.length];
+            if (f.webglSafe) {
+              if (!f.texture) {
+                f.texture = new THREE.CanvasTexture(f.canvas);
+                f.texture.needsUpdate = true;
+              }
+              grannyFaceMat.map = f.texture;
+              grannyFaceMat.needsUpdate = true;
+              return;
+            }
+          }
+          const c = ghostMedia.staticCanvas || fallbackCanvas;
+          if (staticGhostTexture) staticGhostTexture.dispose();
+          staticGhostTexture = new THREE.CanvasTexture(c);
+          staticGhostTexture.needsUpdate = true;
+          grannyFaceMat.map = staticGhostTexture;
+          grannyFaceMat.needsUpdate = true;
+        } catch (e) {}
+      }
+      ghostMedia.onTextureReady = syncGhostSpriteTexture;
+
+      function init3DSceneOnce() {
+        if (engineInitialized) return true;
+        if (typeof window.THREE === "undefined") throw new Error("Three.js not loaded");
+
+        bulbMeshes = []; colliders = []; wallColliders = [];
+        interactables = []; hidingSpots = []; worldItems = []; allDrawers = []; bearTraps = [];
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x09080f);
+        scene.fog = new THREE.FogExp2(0x09080f, 0.056);
+
+        const initW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 640);
+        const initH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 360);
+        camera = new THREE.PerspectiveCamera(72, initW / initH, 0.08, 56);
+        camera.rotation.order = "YXZ";
+        scene.add(camera);
+
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+        } catch (e1) {
+          renderer = new THREE.WebGLRenderer({ canvas });
+        }
+        renderer.setSize(initW, initH, false);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+
+        canvas.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          showFatalError("WebGL graphics context lost. Please reload the page.");
+        });
+
+        // Lightweight 3-Light Mobile Rig
+        scene.add(new THREE.HemisphereLight(0x908cb2, 0x2d241e, 0.85));
+
+        flashlight = new THREE.SpotLight(0xfff1d4, 2.4, 23, Math.PI / 4.2, 0.55, 1.2);
+        flashlight.position.set(0.14, -0.08, 0);
+        flashlight.target.position.set(0, -0.06, -6);
+        camera.add(flashlight);
+        camera.add(flashlight.target);
+
+        const beamGeo = new THREE.ConeGeometry(1.55, 6.8, 16, 1, true);
+        beamGeo.translate(0, -3.4, 0);
+        beamGeo.rotateX(Math.PI / 2);
+        beamMat = new THREE.MeshBasicMaterial({
+          color: 0xffe8ba, transparent: true, opacity: 0.042,
+          depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        });
+        flashlightCone = new THREE.Mesh(beamGeo, beamMat);
+        flashlightCone.position.set(0.14, -0.08, -0.1);
+        camera.add(flashlightCone);
+
+        playerGlow = new THREE.PointLight(0xffd7b0, 0.85, 8.8);
+        camera.add(playerGlow);
+
+        // Procedural Textures
+        const woodFloorMaps = makeTextureWithBump(128, (a, b, s) => {
+          a.fillStyle = "#3a2518"; a.fillRect(0, 0, s, s);
+          b.fillStyle = "#888"; b.fillRect(0, 0, s, s);
+          for (let y = 0; y < s; y += 16) {
+            const sh = 36 + Math.floor(Math.random() * 22);
+            a.fillStyle = `rgb(${sh + 28}, ${sh + 11}, ${sh - 2})`; a.fillRect(0, y + 1, s, 14);
+            b.fillStyle = "#bbb"; b.fillRect(0, y + 1, s, 14);
+            a.fillStyle = "#120a06"; a.fillRect(0, y + 15, s, 1);
+            b.fillStyle = "#222"; b.fillRect(0, y + 15, s, 1);
+            const j = 10 + Math.floor(Math.random() * (s - 20));
+            a.fillRect(j, y, 2, 16); b.fillRect(j, y, 2, 16);
+          }
+        }, 8, 6);
+
+        const kitchenTileMaps = makeTextureWithBump(128, (a, b, s) => {
+          const t = 32;
+          for (let y = 0; y < s; y += t) {
+            for (let x = 0; x < s; x += t) {
+              const dark = ((x / t + y / t) % 2) === 0;
+              a.fillStyle = dark ? "#2a2d30" : "#5e5a50";
+              a.fillRect(x, y, t, t);
+              a.strokeStyle = "#141416"; a.lineWidth = 2; a.strokeRect(x + 1, y + 1, t - 2, t - 2);
+              b.fillStyle = "#b0b0b0"; b.fillRect(x + 2, y + 2, t - 4, t - 4);
+              b.strokeStyle = "#222"; b.lineWidth = 2; b.strokeRect(x + 1, y + 1, t - 2, t - 2);
+            }
+          }
+        }, 5, 3);
+
+        const wallpaperMaps = makeTextureWithBump(128, (a, b, s) => {
+          a.fillStyle = "#483e36"; a.fillRect(0, 0, s, s);
+          b.fillStyle = "#909090"; b.fillRect(0, 0, s, s);
+          for (let x = 0; x < s; x += 16) {
+            a.fillStyle = "rgba(28, 20, 16, 0.45)"; a.fillRect(x, 0, 7, s);
+            b.fillStyle = "#767676"; b.fillRect(x, 0, 7, s);
+          }
+          for (let p = 0; p < 5; p++) {
+            const px = Math.random() * s, py = Math.random() * (s - 24);
+            a.fillStyle = "#62584f"; a.fillRect(px, py, 12 + Math.random() * 18, 16 + Math.random() * 24);
+          }
+          a.fillStyle = "#201712"; a.fillRect(0, s - 12, s, 12);
+          b.fillStyle = "#d0d0d0"; b.fillRect(0, s - 12, s, 12);
+        }, 3, 1);
+
+        const libraryWallMaps = makeTextureWithBump(128, (a, b, s) => {
+          a.fillStyle = "#2e3630"; a.fillRect(0, 0, s, s);
+          b.fillStyle = "#909090"; b.fillRect(0, 0, s, s);
+          for (let x = 0; x < s; x += 16) {
+            a.fillStyle = "rgba(14, 22, 16, 0.45)"; a.fillRect(x, 0, 6, s);
+          }
+          a.fillStyle = "#1c130c"; a.fillRect(0, s - 16, s, 16);
+          b.fillStyle = "#d4d4d4"; b.fillRect(0, s - 16, s, 16);
+        }, 3, 1);
+
+        const brickMaps = makeTextureWithBump(128, (a, b, s) => {
+          a.fillStyle = "#252422"; a.fillRect(0, 0, s, s);
+          b.fillStyle = "#252525"; b.fillRect(0, 0, s, s);
+          const bh = 16, bw = 32;
+          for (let row = 0; row < s / bh + 1; row++) {
+            const off = (row % 2) * (bw / 2);
+            for (let col = -1; col < s / bw + 1; col++) {
+              const x = col * bw + off, y = row * bh;
+              a.fillStyle = `rgb(${78 + Math.floor(Math.random()*28)},${50 + Math.floor(Math.random()*18)},${42 + Math.floor(Math.random()*14)})`;
+              a.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+              b.fillStyle = "#bcbcbc"; b.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+            }
+          }
+        }, 4, 2);
+
+        const rustyMetalMaps = makeTextureWithBump(128, (a, b, s) => {
+          a.fillStyle = "#4b545a"; a.fillRect(0, 0, s, s);
+          b.fillStyle = "#888"; b.fillRect(0, 0, s, s);
+          for (let i = 0; i < 80; i++) {
+            const x = Math.random() * s, y = Math.random() * s, r = 3 + Math.random() * 11;
+            a.fillStyle = `rgba(${120 + Math.floor(Math.random()*45)},${55 + Math.floor(Math.random()*25)},22,0.45)`;
+            a.beginPath(); a.arc(x, y, r, 0, Math.PI * 2); a.fill();
+          }
+        }, 1, 1);
+
+        const concreteMaps = makeTextureWithBump(128, (a, b, s) => {
+          a.fillStyle = "#363a3d"; a.fillRect(0, 0, s, s);
+          b.fillStyle = "#808080"; b.fillRect(0, 0, s, s);
+          for (let i = 0; i < 200; i++) {
+            a.fillStyle = "rgba(0,0,0,0.16)";
+            a.fillRect(Math.random() * s, Math.random() * s, 3 + Math.random() * 6, 3 + Math.random() * 6);
+          }
+        }, 6, 4);
+
+        const wallMat = new THREE.MeshPhongMaterial({ map: wallpaperMaps.map, bumpMap: wallpaperMaps.bumpMap, bumpScale: 0.04, shininess: 6 });
+        const libWallMat = new THREE.MeshPhongMaterial({ map: libraryWallMaps.map, bumpMap: libraryWallMaps.bumpMap, bumpScale: 0.04, shininess: 8 });
+        const floorMat = new THREE.MeshPhongMaterial({ map: woodFloorMaps.map, bumpMap: woodFloorMaps.bumpMap, bumpScale: 0.03, shininess: 18 });
+        const tileFloorMat = new THREE.MeshPhongMaterial({ map: kitchenTileMaps.map, bumpMap: kitchenTileMaps.bumpMap, bumpScale: 0.03, shininess: 30 });
+        const brickMat = new THREE.MeshPhongMaterial({ map: brickMaps.map, bumpMap: brickMaps.bumpMap, bumpScale: 0.05, shininess: 26 });
+        const concreteMat = new THREE.MeshPhongMaterial({ map: concreteMaps.map, bumpMap: concreteMaps.bumpMap, bumpScale: 0.03, shininess: 24 });
+        rustyMat = new THREE.MeshPhongMaterial({ map: rustyMetalMaps.map, bumpMap: rustyMetalMaps.bumpMap, bumpScale: 0.03, shininess: 42 });
+        const woodMat = new THREE.MeshLambertMaterial({ color: 0x623d25 });
+        const darkWoodMat = new THREE.MeshLambertMaterial({ color: 0x3b2315 });
+        const ceilMat = new THREE.MeshLambertMaterial({ color: 0x241f1c });
+        const fabricMat = new THREE.MeshLambertMaterial({ color: 0x7a222d });
+        const fridgeMat = new THREE.MeshPhongMaterial({ color: 0x9aa3a6, shininess: 45 });
+
+        const skinMat = new THREE.MeshLambertMaterial({ color: 0xc29274 });
+        const sleeveMat = new THREE.MeshLambertMaterial({ color: 0x262933 });
+        const toolWoodMat = new THREE.MeshLambertMaterial({ color: 0x7b4e2b });
+        const toolSteelMat = new THREE.MeshPhongMaterial({ map: rustyMetalMaps.map, shininess: 65 });
+        const redRubberMat = new THREE.MeshLambertMaterial({ color: 0xcc2929 });
+        const goldKeyMat = new THREE.MeshPhongMaterial({ color: 0xffd23f, emissive: 0x664400, shininess: 90 });
+
+        function addCeilingBulb(x, y, z, colorHex) {
+          const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), mat);
+          bulb.position.set(x, y, z);
+          scene.add(bulb);
+          bulbMeshes.push({ mesh: bulb, mat, baseColor: new THREE.Color(colorHex), phase: Math.random() * 12 });
+        }
+        addCeilingBulb(-6, 3.45, 0, 0xffc680);       // Bedroom
+        addCeilingBulb(2, 3.45, -1.0, 0xff8c72);     // Hallway
+        addCeilingBulb(9.2, 3.45, 0, 0xaaccff);      // Exit Foyer
+        addCeilingBulb(-4.0, 3.45, -8.5, 0x9ee6a8);  // Library
+        addCeilingBulb(7.2, 3.45, -8.5, 0xffe49e);   // Kitchen
+        addCeilingBulb(2.0, 1.4, 5.8, 0xffad66);     // Stairs
+        addCeilingBulb(-2.2, -0.35, 13.8, 0x90f0bc); // Basement W
+        addCeilingBulb(6.2, -0.35, 13.8, 0xffa66e);  // Basement E
+
+        function addWallSign(text, x, y, z, rotY, bgHex, fgHex) {
+          const sc = document.createElement("canvas"); sc.width = 256; sc.height = 64;
+          const ctx = sc.getContext("2d");
+          ctx.fillStyle = bgHex || "#1c130e"; ctx.fillRect(0, 0, 256, 64);
+          ctx.strokeStyle = "#8a5a3c"; ctx.lineWidth = 4; ctx.strokeRect(3, 3, 250, 58);
+          ctx.fillStyle = fgHex || "#f2dec2"; ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(text, 128, 41);
+          const sign = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.45, 0.36),
+            new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) })
+          );
+          sign.position.set(x, y, z);
+          sign.rotation.y = rotY;
+          scene.add(sign);
+        }
+
+        // Dust Particles
+        const dustPos = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+          if (i < 110) {
+            dustPos[i * 3] = -9.5 + Math.random() * 21.5;
+            dustPos[i * 3 + 1] = 0.25 + Math.random() * 3.1;
+            dustPos[i * 3 + 2] = -11.5 + Math.random() * 16.0;
+          } else {
+            dustPos[i * 3] = -5.5 + Math.random() * 15.0;
+            dustPos[i * 3 + 1] = -3.5 + Math.random() * 3.1;
+            dustPos[i * 3 + 2] = 9.2 + Math.random() * 9.2;
+          }
+        }
+        dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+        scene.add(new THREE.Points(
+          dustGeo,
+          new THREE.PointsMaterial({ color: 0xffe8c8, size: 0.05, transparent: true, opacity: 0.34, depthWrite: false })
+        ));
+
+        function buildToolMesh(type) {
+          const g = new THREE.Group();
+          if (type === "hammer") {
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.021, 0.38, 8), toolWoodMat);
+            handle.position.y = 0.12;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.16), toolSteelMat);
+            head.position.set(0, 0.3, 0.01);
+            g.add(handle, head);
+          } else if (type === "pliers") {
+            const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.02), redRubberMat);
+            h1.position.set(-0.02, 0.02, 0); h1.rotation.z = -0.14;
+            const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.02), redRubberMat);
+            h2.position.set(0.02, 0.02, 0); h2.rotation.z = 0.14;
+            const jaw1 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.11, 0.022), toolSteelMat);
+            jaw1.position.set(-0.012, 0.16, 0); jaw1.rotation.z = 0.1;
+            const jaw2 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.11, 0.022), toolSteelMat);
+            jaw2.position.set(0.012, 0.16, 0); jaw2.rotation.z = -0.1;
+            g.add(h1, h2, jaw1, jaw2);
+          } else if (type === "master_key") {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 16), goldKeyMat);
+            ring.position.y = 0.02;
+            const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.16, 0.016), goldKeyMat);
+            shaft.position.y = 0.12;
+            const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.02, 0.016), goldKeyMat);
+            t1.position.set(0.026, 0.16, 0);
+            const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.02, 0.016), goldKeyMat);
+            t2.position.set(0.022, 0.19, 0);
+            g.add(ring, shaft, t1, t2);
+          }
+          return g;
+        }
+
+        // 3D Hand Viewmodel
+        handRig = new THREE.Group();
+        handRig.position.set(0.32, -0.31, -0.52);
+        camera.add(handRig);
+
+        const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.34), sleeveMat);
+        armMesh.position.set(0.04, -0.08, 0.18); armMesh.rotation.set(0.25, -0.18, 0);
+        const fistMesh = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.12), skinMat);
+        fistMesh.position.set(0, -0.02, 0.0);
+        handRig.add(armMesh, fistMesh);
+
+        handTools = {
+          hammer: buildToolMesh("hammer"),
+          pliers: buildToolMesh("pliers"),
+          master_key: buildToolMesh("master_key")
+        };
+        Object.keys(handTools).forEach((k) => {
+          handTools[k].visible = false;
+          handTools[k].rotation.set(-0.35, -0.25, 0.1);
+          handRig.add(handTools[k]);
+        });
+
+        function addBox(x, y, z, w, h, d, mat, addCollision, isWall) {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          mesh.position.set(x, y, z);
+          scene.add(mesh);
+          if (addCollision) {
+            const box = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, isWall: !!isWall };
+            colliders.push(box);
+            if (isWall) wallColliders.push(box);
+          }
+          return mesh;
+        }
+
+        // ================= UPPER FLOOR SLAB (X: -10.2 to 12.7, Z: -12.2 to 5.2) =================
+        const upperFloor = new THREE.Mesh(new THREE.PlaneGeometry(23.2, 17.6), floorMat);
+        upperFloor.rotation.x = -Math.PI / 2; upperFloor.position.set(1.25, 0, -3.5); scene.add(upperFloor);
+
+        // Kitchen Tile Overlay Floor (X: 2.1 to 12.4, Z: -11.9 to -5.1)
+        const kitchenFloor = new THREE.Mesh(new THREE.PlaneGeometry(10.3, 6.8), tileFloorMat);
+        kitchenFloor.rotation.x = -Math.PI / 2; kitchenFloor.position.set(7.25, 0.012, -8.5); scene.add(kitchenFloor);
+
+        const upperCeil = new THREE.Mesh(new THREE.PlaneGeometry(23.2, 17.6), ceilMat);
+        upperCeil.rotation.x = Math.PI / 2; upperCeil.position.set(1.25, 3.6, -3.5); scene.add(upperCeil);
+
+        // --- OUTER PERIMETER WALLS ---
+        addBox(-10, 1.8, -3.5, 0.3, 3.6, 17.3, wallMat, true, true);     // West outer
+        addBox(1.25, 1.8, -12, 22.8, 3.6, 0.3, libWallMat, true, true);  // North outer
+        addBox(12.5, 1.8, -3.5, 0.3, 3.6, 17.3, wallMat, true, true);    // East outer
+        addBox(-6, 1.8, 5, 8.3, 3.6, 0.3, wallMat, true, true);          // Bedroom south
+        addBox(9.25, 1.8, 5, 6.8, 3.6, 0.3, wallMat, true, true);        // Foyer south
+
+        // --- HORIZONTAL DIVIDER Z = -5 (South Wing <-> North Wing) ---
+        // Doorways: Bedroom<->Library (X=-6), Hallway<->Library (X=0), Foyer<->Kitchen (X=9.2)
+        addBox(-8.55, 1.8, -5, 2.9, 3.6, 0.3, wallMat, true, true);
+        addBox(-3.0,  1.8, -5, 3.8, 3.6, 0.3, wallMat, true, true);
+        addBox(4.6,   1.8, -5, 7.0, 3.6, 0.3, wallMat, true, true);
+        addBox(11.4,  1.8, -5, 2.2, 3.6, 0.3, wallMat, true, true);
+        // Doorway headers along Z = -5
+        addBox(-6.0, 3.1, -5, 2.2, 1.0, 0.3, wallMat, false);
+        addBox(0.0,  3.1, -5, 2.2, 1.0, 0.3, wallMat, false);
+        addBox(9.2,  3.1, -5, 2.2, 1.0, 0.3, wallMat, false);
+
+        // --- VERTICAL DIVIDER X = 2 (Library <-> Kitchen, Z = -12 to -5) ---
+        // Doorway at Z = -8.5 (-9.6 to -7.4)
+        addBox(2, 1.8, -10.8, 0.3, 3.6, 2.4, libWallMat, true, true);
+        addBox(2, 1.8, -6.2,  0.3, 3.6, 2.4, libWallMat, true, true);
+        addBox(2, 3.1, -8.5,  0.3, 1.0, 2.2, libWallMat, false);
+
+        // --- VERTICAL DIVIDER X = -2 (Bedroom <-> Hallway, Z = -5 to 5) ---
+        // Doorway offset to Z = 0.8 (-0.3 to 1.9) to prevent cross-house spawn sniping!
+        addBox(-2, 1.8, -2.65, 0.3, 3.6, 4.7, wallMat, true, true);
+        addBox(-2, 1.8, 3.45,  0.3, 3.6, 3.1, wallMat, true, true);
+        addBox(-2, 3.1, 0.8,   0.3, 1.0, 2.2, wallMat, false);
+
+        // --- VERTICAL DIVIDER X = 6 (Hallway <-> Exit Foyer, Z = -5 to 5) ---
+        // Doorway offset to Z = -2.0 (-3.1 to -0.9)
+        addBox(6, 1.8, -4.05, 0.3, 3.6, 1.9, wallMat, true, true);
+        addBox(6, 1.8, 2.05,  0.3, 3.6, 5.9, wallMat, true, true);
+        addBox(6, 3.1, -2.0,  0.3, 1.0, 2.2, wallMat, false);
+
+        // --- HALLWAY SOUTH WALL Z = 2.8 (Stairwell entrance X: 0.6 to 3.4) ---
+        addBox(-0.7, 1.8, 2.8, 2.6, 3.6, 0.3, wallMat, true, true);
+        addBox(4.7,  1.8, 2.8, 2.6, 3.6, 0.3, wallMat, true, true);
+        addBox(2.0, 3.15, 2.8, 2.8, 0.9, 0.3, wallMat, false);
+
+        // Clear Helpful Room Signs above Doorways
+        addWallSign("LIBRARY ↑", -6.0, 2.82, -4.83, 0, "#142419", "#b7f7c4");
+        addWallSign("LIBRARY ↑",  0.0, 2.82, -4.83, 0, "#142419", "#b7f7c4");
+        addWallSign("KITCHEN →",  1.83, 2.82, -8.5, -Math.PI / 2, "#2a1f10", "#ffe49e");
+        addWallSign("KITCHEN ↑",  9.2, 2.82, -4.83, 0, "#2a1f10", "#ffe49e");
+        addWallSign("EXIT FOYER →", 5.83, 2.82, -2.0, -Math.PI / 2, "#2e1010", "#ff9e9e");
+        addWallSign("BASEMENT ↓", 2.0, 2.82, 2.63, Math.PI, "#1c130e", "#e2c8a4");
+
+        // ================= WOODEN STAIRCASE TO BASEMENT =================
+        for (let i = 0; i < 16; i++) {
+          const t = (i + 0.5) / 16;
+          const step = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.26, 0.42), darkWoodMat);
+          step.position.set(2.0, -t * 3.8 - 0.13, 2.8 + t * 6.0);
+          scene.add(step);
+        }
+        addBox(0.55, -0.2, 5.8, 0.25, 7.6, 6.2, brickMat, true, true);
+        addBox(3.45, -0.2, 5.8, 0.25, 7.6, 6.2, brickMat, true, true);
+        const stairCeil = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.25, 7.4), ceilMat);
+        stairCeil.position.set(2.0, 1.75, 5.8); stairCeil.rotation.x = Math.atan2(3.8, 6.0); scene.add(stairCeil);
+
+        // ================= BASEMENT (পাতাল ঘর) =================
+        const baseFloor = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 10.4), concreteMat);
+        baseFloor.rotation.x = -Math.PI / 2; baseFloor.position.set(2.0, -3.8, 13.8); scene.add(baseFloor);
+        const baseCeil = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 10.4), ceilMat);
+        baseCeil.rotation.x = Math.PI / 2; baseCeil.position.set(2.0, -0.2, 13.8); scene.add(baseCeil);
+
+        addBox(-2.7, -2.0, 8.8, 6.7, 3.6, 0.3, brickMat, true, true);
+        addBox(6.7,  -2.0, 8.8, 6.7, 3.6, 0.3, brickMat, true, true);
+        addBox(-6.0, -2.0, 13.8, 0.3, 3.6, 10.3, brickMat, true, true);
+        addBox(10.0, -2.0, 13.8, 0.3, 3.6, 10.3, brickMat, true, true);
+        addBox(2.0,  -2.0, 18.8, 16.3, 3.6, 0.3, brickMat, true, true);
+
+        const pipeGeo = new THREE.CylinderGeometry(0.08, 0.08, 15.6, 8);
+        pipeGeo.rotateZ(Math.PI / 2);
+        const pipe1 = new THREE.Mesh(pipeGeo, rustyMat); pipe1.position.set(2.0, -0.45, 11.2);
+        const pipe2 = new THREE.Mesh(pipeGeo, rustyMat); pipe2.position.set(2.0, -0.45, 16.5);
+        scene.add(pipe1, pipe2);
+
+        // ================= ROOM FURNITURE & PROPS =================
+        // Library Bookshelves (West & North walls — clear of walkways!)
+        function addBookshelf(x, z, w, d) {
+          addBox(x, 1.35, z, w, 2.7, d, darkWoodMat, true);
+          const bookColors = [0x6e1f1f, 0x1e4a2c, 0x263866, 0x73521e];
+          for (let row = 0; row < 4; row++) {
+            const bm = new THREE.MeshLambertMaterial({ color: bookColors[row % 4] });
+            addBox(x, 0.55 + row * 0.55, z, w * 0.92, 0.28, d * 0.92, bm, false);
+          }
+        }
+        addBookshelf(-9.4, -8.5, 0.75, 2.8);
+        addBookshelf(-7.5, -11.45, 2.2, 0.7);
+        addBookshelf(-1.1, -11.45, 2.2, 0.7);
+
+        // Kitchen Counters, Fridge & Table (clear of Z = -8.5 walkway!)
+        addBox(4.8, 0.5, -11.35, 2.8, 1.0, 0.9, darkWoodMat, true);
+        addBox(4.8, 1.02, -11.35, 2.9, 0.08, 0.95, rustyMat, false);
+        addBox(11.55, 1.15, -11.2, 1.1, 2.3, 1.05, fridgeMat, true); // Old Fridge
+        addBox(4.6, 0.48, -6.15, 1.8, 0.96, 1.05, woodMat, true);    // Kitchen Side Table
+
+        // Basement Crates, Workbench & Shelf
+        addBox(-1.2, -3.25, 13.4, 1.3, 1.1, 1.3, woodMat, true);
+        addBox(-1.0, -2.35, 13.5, 0.85, 0.72, 0.85, darkWoodMat, false);
+        addBox(4.8, -3.25, 14.2, 1.4, 1.1, 1.4, woodMat, true);
+        addBox(5.1, -3.35, 12.6, 1.0, 0.9, 1.0, darkWoodMat, true);
+        addBox(-5.1, -3.35, 14.4, 1.3, 0.9, 2.4, darkWoodMat, true);
+        addBox(-5.1, -2.88, 14.4, 1.38, 0.08, 2.5, woodMat, false);
+        addBox(2.2, -2.8, 18.1, 2.6, 2.0, 0.85, rustyMat, true);
+
+        // ================= TOOLS WITH SUBTLE GLOW BEACONS =================
+        function spawnWorldItem(itemId, label, x, y, z, beaconColor) {
+          const holder = new THREE.Group();
+          holder.position.set(x, y, z);
+
+          const tool = buildToolMesh(itemId);
+          tool.scale.set(1.55, 1.55, 1.55);
+          tool.rotation.set(Math.PI / 2, 0, Math.random() * Math.PI);
+          holder.add(tool);
+
+          // Small glowing floating diamond above item so player spots it easily
+          const beacon = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.08, 0),
+            new THREE.MeshBasicMaterial({ color: beaconColor || 0xffe066 })
+          );
+          beacon.position.set(0, 0.32, 0);
+          holder.add(beacon);
+
+          scene.add(holder);
+          const item = {
+            id: itemId, type: "item", label, mesh: holder, toolMesh: tool, beacon,
+            baseY: y, pos: new THREE.Vector3(x, y, z), held: false, visibleInWorld: true
+          };
+          worldItems.push(item);
+          interactables.push(item);
+          return item;
+        }
+
+        // 1) HAMMER on Basement Workbench
+        hammerItem = spawnWorldItem("hammer", "Hammer", -4.9, -2.8, 14.4, 0xffaa44);
+        // 2) PLIERS inside Kitchen Drawer (North wall of Kitchen)
+        pliersItem = spawnWorldItem("pliers", "Pliers", 8.0, 0.78, -11.15, 0xff5555);
+        pliersItem.visibleInWorld = false; pliersItem.mesh.visible = false;
+        // 3) MASTER KEY inside Library Desk Drawer (North wall of Library)
+        keyItem = spawnWorldItem("master_key", "Master Key", -4.2, 0.78, -11.15, 0xffe044);
+        keyItem.visibleInWorld = false; keyItem.mesh.visible = false;
+
+        // ================= DRAWERS =================
+        function createDrawerTable(cfg) {
+          addBox(cfg.x, 0.48, cfg.z, 1.25, 0.96, 1.05, darkWoodMat, true);
+          addBox(cfg.x, 0.98, cfg.z, 1.35, 0.08, 1.15, woodMat, false);
+          const drawerGroup = new THREE.Group();
+          drawerGroup.position.set(cfg.x, 0.68, cfg.z);
+          const drawerBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.24, 0.88), woodMat);
+          const handle = new THREE.Mesh(
+            new THREE.BoxGeometry(0.26, 0.06, 0.09),
+            cfg.hiddenItem ? goldKeyMat : rustyMat
+          );
+          handle.position.set(cfg.dirX * 0.56, 0, cfg.dirZ * 0.48);
+          drawerGroup.add(drawerBox, handle);
+          scene.add(drawerGroup);
+
+          const obj = {
+            id: cfg.id, type: "drawer", label: cfg.label,
+            pos: new THREE.Vector3(cfg.x + cfg.dirX * 0.55, 0.9, cfg.z + cfg.dirZ * 0.55),
+            drawerGroup, baseX: cfg.x, baseZ: cfg.z, dirX: cfg.dirX, dirZ: cfg.dirZ,
+            openAmount: 0, isOpen: false, hiddenItem: cfg.hiddenItem || null, noteText: cfg.noteText || null
+          };
+          allDrawers.push(obj);
+          interactables.push(obj);
+          return obj;
+        }
+
+        createDrawerTable({
+          id: "bedroom_drawer", label: "Bedroom Drawer", x: -4.8, z: 4.15, dirX: 0, dirZ: -1,
+          noteText: "Map Clue: Hammer = Basement • Pliers = Kitchen • Master Key = Library!"
+        });
+        createDrawerTable({
+          id: "library_drawer", label: "Library Desk Drawer", x: -4.2, z: -11.15, dirX: 0, dirZ: 1,
+          hiddenItem: keyItem
+        });
+        createDrawerTable({
+          id: "kitchen_drawer", label: "Kitchen Counter Drawer", x: 8.0, z: -11.15, dirX: 0, dirZ: 1,
+          hiddenItem: pliersItem
+        });
+        createDrawerTable({
+          id: "foyer_drawer", label: "Foyer Drawer", x: 7.4, z: 4.15, dirX: 0, dirZ: -1,
+          noteText: "Tip: Use the Library & Kitchen loop doors to slip past Granny!"
+        });
+
+        // ================= HIDING SPOTS (ALL ROOMS!) =================
+        // 1) Bedroom Bed (South-West corner — clear of Library door!)
+        addBox(-8.2, 0.56, 3.4, 2.3, 0.28, 1.55, fabricMat, true);
+        addBox(-9.3, 0.95, 3.4, 0.15, 1.15, 1.6, darkWoodMat, false);
+        addBox(-7.1, 0.35, 3.4, 0.12, 0.7, 1.6, darkWoodMat, false);
+        addBox(-8.7, 0.78, 3.4, 0.55, 0.16, 1.1, new THREE.MeshLambertMaterial({ color: 0xc8c0b2 }), false);
+        hidingSpots.push({
+          id: "bed", label: "Under Bed", mode: "under-bed",
+          interactPos: new THREE.Vector3(-8.0, 0.8, 2.25),
+          hidePos: new THREE.Vector3(-8.2, 0.34, 3.1), hideYaw: 0
+        });
+
+        function createCloset(id, x, z, faceYaw) {
+          const rotated = Math.abs(Math.sin(faceYaw)) > 0.5;
+          addBox(x, 1.25, z, rotated ? 0.95 : 1.35, 2.5, rotated ? 1.35 : 0.95, darkWoodMat, true);
+          const fx = -Math.sin(faceYaw), fz = -Math.cos(faceYaw);
+          hidingSpots.push({
+            id, label: "Closet", mode: "in-closet",
+            interactPos: new THREE.Vector3(x + fx * 0.95, 1.2, z + fz * 0.95),
+            hidePos: new THREE.Vector3(x + fx * 0.25, 1.48, z + fz * 0.25),
+            hideYaw: faceYaw
+          });
+        }
+        createCloset("bedroom_closet", -3.4, -4.2, Math.PI);       // Bedroom NE (faces South)
+        createCloset("library_closet", -8.8, -5.8, 0);             // Library SW (faces North)
+        createCloset("kitchen_closet", 11.7, -7.2, Math.PI / 2);   // Kitchen E  (faces West)
+        createCloset("foyer_closet",   10.4,  4.15, 0);            // Foyer S    (faces North)
+
+        function createLocker(id, x, z, faceYaw) {
+          addBox(x, -2.55, z, 1.1, 2.5, 0.9, rustyMat, true);
+          const off = faceYaw === Math.PI / 2 ? -0.48 : 0.48;
+          addBox(x + off, -2.55, z, 0.06, 2.3, 0.78, rustyMat, false);
+          hidingSpots.push({
+            id, label: "Locker", mode: "in-locker",
+            interactPos: new THREE.Vector3(faceYaw === Math.PI / 2 ? x - 0.95 : x + 0.95, -2.6, z),
+            hidePos: new THREE.Vector3(x + (faceYaw === Math.PI / 2 ? -0.25 : 0.25), -2.32, z),
+            hideYaw: faceYaw
+          });
+        }
+        createLocker("base_locker_1", 9.15, 11.4, Math.PI / 2);
+        createLocker("base_locker_2", 9.15, 16.2, Math.PI / 2);
+
+        // ================= MAIN LOCKED EXIT DOOR (Exit Foyer East Wall) =================
+        exitDoorPivot = new THREE.Group();
+        exitDoorPivot.position.set(12.3, 0, -0.15);
+        const exitDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.75, 1.9), darkWoodMat);
+        exitDoorMesh.position.set(0, 1.375, 0.95);
+        exitDoorPivot.add(exitDoorMesh);
+
+        addWallSign("MAIN EXIT", 12.25, 3.05, 0.8, -Math.PI / 2, "#3a0c0c", "#ffdd88");
+
+        plankGroup = new THREE.Group();
+        const plank1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.82), woodMat);
+        plank1.position.set(-0.13, 1.72, 0.95); plank1.rotation.x = 0.08;
+        const plank2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.82), woodMat);
+        plank2.position.set(-0.13, 1.05, 0.95); plank2.rotation.x = -0.07;
+        plankGroup.add(plank1, plank2);
+        exitDoorPivot.add(plankGroup);
+
+        const elecBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.26), rustyMat);
+        elecBox.position.set(-0.12, 2.08, 0.36);
+        elecLedMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+        const elecLed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), elecLedMat);
+        elecLed.position.set(-0.2, 2.15, 0.36);
+        elecWire = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.65), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
+        elecWire.position.set(-0.14, 2.08, 0.76);
+        exitDoorPivot.add(elecBox, elecLed, elecWire);
+
+        masterPadlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.2), goldKeyMat);
+        masterPadlock.position.set(-0.14, 1.38, 1.52);
+        exitDoorPivot.add(masterPadlock);
+        scene.add(exitDoorPivot);
+
+        exitDoorObj = {
+          id: "exit_door", type: "exit_door", pos: new THREE.Vector3(11.9, 1.4, 0.8),
+          planksRemoved: false, wireCut: false, padlockUnlocked: false, opened: false
+        };
+        interactables.push(exitDoorObj);
+
+        // ================= PHYSICAL 3D WALKING GRANNY MODEL =================
+        function makeGrannyDressTexture() {
+          const c = document.createElement("canvas");
+          c.width = 128; c.height = 128;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#5c5750"; ctx.fillRect(0, 0, 128, 128);
+          for (let x = 0; x < 128; x += 12) {
+            ctx.fillStyle = "rgba(18, 14, 12, 0.36)"; ctx.fillRect(x, 0, 5, 128);
+          }
+          for (let i = 0; i < 65; i++) {
+            const x = Math.random() * 128, y = 35 + Math.random() * 93, r = 4 + Math.random() * 14;
+            ctx.fillStyle = i % 5 === 0 ? "rgba(75, 14, 14, 0.42)" : "rgba(22, 18, 14, 0.32)";
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          }
+          const t = new THREE.CanvasTexture(c);
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          return t;
+        }
+
+        function buildGranny3DModel() {
+          const root = new THREE.Group();
+          const bodyPivot = new THREE.Group();
+          root.add(bodyPivot);
+
+          const dressMat = new THREE.MeshPhongMaterial({ map: makeGrannyDressTexture(), shininess: 4 });
+          const shawlMat = new THREE.MeshLambertMaterial({ color: 0x1b181d });
+          const paleSkinMat = new THREE.MeshLambertMaterial({ color: 0xbda796 });
+          const hairMat = new THREE.MeshLambertMaterial({ color: 0x38343a });
+          const shoeMat = new THREE.MeshLambertMaterial({ color: 0x161210 });
+          const batWoodMat = new THREE.MeshLambertMaterial({ color: 0x6b4223 });
+          const batBloodMat = new THREE.MeshLambertMaterial({ color: 0x6e0e0e });
+
+          function makeLeg(sideX) {
+            const hip = new THREE.Group();
+            hip.position.set(sideX, 0.78, 0);
+            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.42, 8), paleSkinMat);
+            thigh.position.y = -0.21;
+            const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, 0.36, 8), paleSkinMat);
+            shin.position.y = -0.56;
+            const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.23), shoeMat);
+            shoe.position.set(0, -0.74, 0.05);
+            hip.add(thigh, shin, shoe);
+            return hip;
+          }
+          const legL = makeLeg(-0.12), legR = makeLeg(0.12);
+          bodyPivot.add(legL, legR);
+
+          const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.34, 0.88, 12), dressMat);
+          skirt.position.set(0, 0.64, -0.01);
+          bodyPivot.add(skirt);
+
+          const torsoGroup = new THREE.Group();
+          torsoGroup.position.set(0, 1.04, 0);
+          torsoGroup.rotation.x = 0.16;
+          bodyPivot.add(torsoGroup);
+
+          const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.48, 10), dressMat);
+          chest.position.y = 0.24;
+          const shawl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.27, 0.28, 12), shawlMat);
+          shawl.position.set(0, 0.38, -0.01);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.08, 0.14, 8), paleSkinMat);
+          neck.position.set(0, 0.51, 0.03);
+          torsoGroup.add(chest, shawl, neck);
+
+          function makeArm(sideX, withBat) {
+            const shoulder = new THREE.Group();
+            shoulder.position.set(sideX, 0.42, 0.02);
+            const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.048, 0.34, 8), dressMat);
+            upper.position.y = -0.17;
+            const elbow = new THREE.Group();
+            elbow.position.set(0, -0.34, 0);
+            const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.036, 0.3, 8), paleSkinMat);
+            forearm.position.y = -0.15;
+            const hand = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.09, 0.075), paleSkinMat);
+            hand.position.y = -0.32;
+            elbow.add(forearm, hand);
+
+            if (withBat) {
+              const batGroup = new THREE.Group();
+              batGroup.position.set(0, -0.34, 0.04);
+              batGroup.rotation.x = Math.PI * 0.45;
+              const batHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.016, 0.45, 8), batWoodMat);
+              batHandle.position.y = 0.2;
+              const batTip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 0.34, 8), batBloodMat);
+              batTip.position.y = 0.58;
+              batGroup.add(batHandle, batTip);
+              elbow.add(batGroup);
+            }
+            shoulder.add(upper, elbow);
+            return { shoulder, elbow };
+          }
+          const armL = makeArm(-0.26, false), armR = makeArm(0.26, true);
+          torsoGroup.add(armL.shoulder, armR.shoulder);
+
+          const headGroup = new THREE.Group();
+          headGroup.position.set(0, 0.56, 0.04);
+          headGroup.rotation.x = -0.14;
+          torsoGroup.add(headGroup);
+
+          const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.195, 16, 14), shawlMat);
+          cranium.scale.set(0.95, 1.12, 0.98);
+          cranium.position.set(0, 0.16, 0);
+          headGroup.add(cranium);
+
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), hairMat);
+          bun.position.set(0, 0.22, -0.18);
+          headGroup.add(bun);
+
+          const faceGeo = new THREE.PlaneGeometry(0.32, 0.37, 8, 8);
+          const fpos = faceGeo.attributes.position;
+          for (let i = 0; i < fpos.count; i++) {
+            const vx = fpos.getX(i), vy = fpos.getY(i);
+            fpos.setZ(i, -(vx * vx * 2.1 + vy * vy * 1.15));
+          }
+          faceGeo.computeVertexNormals();
+
+          staticGhostTexture = new THREE.CanvasTexture(ghostMedia.staticCanvas || fallbackCanvas);
+          grannyFaceMat = new THREE.MeshBasicMaterial({ map: staticGhostTexture, transparent: true, alphaTest: 0.03, fog: true });
+          const faceMesh = new THREE.Mesh(faceGeo, grannyFaceMat);
+          faceMesh.position.set(0, 0.155, 0.195);
+          headGroup.add(faceMesh);
+
+          root.position.set(9.2, 0, -8.5);
+          scene.add(root);
+          return { root, bodyPivot, torsoGroup, skirt, legL, legR, armL, armR, headGroup };
+        }
+
+        grannyRig = buildGranny3DModel();
+
+        engineInitialized = true;
+        syncGhostSpriteTexture();
+        startAnimLoop();
+        return true;
+      }
+
+      // =========================================================================
+      // 9. BEAR TRAPS, SMART ROOM-ROAMING AI & GAME FLOW
+      // =========================================================================
+      function spawnBearTrap(x, z) {
+        if (!engineInitialized) return;
+        if (bearTraps.length >= 2) {
+          const oldest = bearTraps.shift();
+          scene.remove(oldest.mesh);
+        }
+        const y = getFloorHeight(x, z);
+        const g = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.045, 6, 14), rustyMat);
+        ring.rotation.x = Math.PI / 2;
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 10), new THREE.MeshLambertMaterial({ color: 0x8a2222 }));
+        g.add(ring, plate);
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 4), rustyMat);
+          tooth.position.set(Math.cos(ang) * 0.26, 0.05, Math.sin(ang) * 0.26);
+          g.add(tooth);
+        }
+        g.position.set(x, y + 0.04, z);
+        scene.add(g);
+        bearTraps.push({ x, y, z, mesh: g, active: true });
+      }
+
+      function clearBearTraps() {
+        while (bearTraps.length) {
+          const t = bearTraps.pop();
+          if (scene && t.mesh) scene.remove(t.mesh);
+        }
+      }
+
+      function segmentIntersectsAABB(ax, az, bx, bz, box) {
+        let tmin = 0, tmax = 1;
+        const dx = bx - ax, dz = bz - az;
+        const checks = [[ax, dx, box.minX, box.maxX], [az, dz, box.minZ, box.maxZ]];
+        for (let i = 0; i < 2; i++) {
+          const p = checks[i][0], d = checks[i][1], minB = checks[i][2], maxB = checks[i][3];
+          if (Math.abs(d) < 1e-6) {
+            if (p < minB || p > maxB) return false;
+          } else {
+            let t1 = (minB - p) / d, t2 = (maxB - p) / d;
+            if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+            tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+            if (tmin > tmax) return false;
+          }
+        }
+        return true;
+      }
+
+      function hasLineOfSight(ax, az, bx, bz) {
+        if (Math.abs(getFloorHeight(ax, az) - getFloorHeight(bx, bz)) > 2.6) return false;
+        for (let i = 0; i < wallColliders.length; i++) {
+          if (segmentIntersectsAABB(ax, az, bx, bz, wallColliders[i])) return false;
+        }
+        return true;
+      }
+
+      function nearestWaypoint(x, z) {
+        let best = 0, bestD = Infinity;
+        for (let i = 0; i < waypoints.length; i++) {
+          const d = Math.hypot(waypoints[i].x - x, waypoints[i].z - z);
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+      }
+
+      function nextWaypointToward(fromIdx, toIdx) {
+        if (fromIdx === toIdx) return toIdx;
+        const visited = new Set([fromIdx]);
+        const queue = [[fromIdx, null]];
+        while (queue.length > 0) {
+          const pair = queue.shift();
+          const curr = pair[0], firstStep = pair[1], nbs = waypoints[curr].neighbors;
+          for (let i = 0; i < nbs.length; i++) {
+            const nb = nbs[i];
+            if (visited.has(nb)) continue;
+            const step = firstStep === null ? nb : firstStep;
+            if (nb === toIdx) return step;
+            visited.add(nb);
+            queue.push([nb, step]);
+          }
+        }
+        return fromIdx;
+      }
+
+      // Pick a DIFFERENT room for Granny to roam to (and optionally far away from player so she NEVER camps!)
+      function pickNextPatrolRoom(avoidPlayer) {
+        const curNode = nearestWaypoint(granny.x, granny.z);
+        const curRoom = waypoints[curNode].room;
+        let candidates = roomPatrolAnchors.filter((idx) => waypoints[idx].room !== curRoom && waypoints[idx].room !== granny.lastRoom);
+        if (candidates.length === 0) {
+          candidates = roomPatrolAnchors.filter((idx) => waypoints[idx].room !== curRoom);
+        }
+        if (avoidPlayer) {
+          const farOnes = candidates.filter((idx) => Math.hypot(waypoints[idx].x - player.x, waypoints[idx].z - player.z) > 9.5);
+          if (farOnes.length > 0) candidates = farOnes;
+        }
+        granny.lastRoom = curRoom;
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function alertGrannyTo(x, z, dur) {
+        granny.state = "SEARCH";
+        granny.idleTimer = 0;
+        granny.searchPos = { x, z };
+        granny.searchTimer = dur || 2.8;
+      }
+
+      function resetGranny() {
+        // Start Granny far away in the Kitchen heading to Basement so player can explore peacefully!
+        granny.x = 9.2; granny.z = -8.5; granny.yaw = 0;
+        granny.state = "PATROL";
+        granny.lastRoom = "kitchen";
+        granny.patrolTarget = 22; // Roams Kitchen -> Foyer -> Hallway -> Basement!
+        granny.idleTimer = 0;
+        granny.searchPos = null;
+        granny.searchTimer = 0;
+        granny.walkPhase = 0;
+        granny.trapCooldown = 36;
+        if (grannyRig) {
+          grannyRig.root.position.set(granny.x, 0, granny.z);
+          grannyRig.root.rotation.y = granny.yaw;
+        }
+      }
+
+      function resetPlayerToBedroom() {
+        state.isHiding = false; state.isCrouching = false; state.currentHideSpot = null;
+        state.trappedBy = null; state.trapProgress = 0; state.holdingUse = false;
+        state.safeGraceTimer = 4.0;
+        hideOverlay.className = "";
+        trapVignette.classList.remove("active");
+        trapEscapeUI.classList.remove("show");
+        player.x = -7.2; player.z = 0.8; player.vx = 0; player.vz = 0;
+        player.eyeHeight = 1.65; player.y = 1.65; player.yaw = -Math.PI / 2; player.pitch = 0;
+        if (handRig) handRig.visible = true;
+        if (flashlight) flashlight.visible = state.flashlightOn;
+        if (flashlightCone) flashlightCone.visible = state.flashlightOn;
+        btnFlashlight.classList.toggle("off", !state.flashlightOn);
+      }
+
+      function resetWorldForNewGame() {
+        state.lives = 3; state.day = 1; state.heldItem = null; state.flashlightOn = true;
+        state.startTime = performance.now();
+        state.elapsedSec = 0;
+        if (timerPill) timerPill.textContent = "⏱ 0s";
+
+        allDrawers.forEach((d) => {
+          d.isOpen = false; d.openAmount = 0; d.drawerGroup.position.set(d.baseX, 0.68, d.baseZ);
+        });
+
+        hammerItem.held = false; hammerItem.visibleInWorld = true;
+        hammerItem.pos.set(-4.9, -2.8, 14.4); hammerItem.mesh.position.copy(hammerItem.pos); hammerItem.mesh.visible = true;
+
+        pliersItem.held = false; pliersItem.visibleInWorld = false;
+        pliersItem.pos.set(8.0, 0.78, -11.15); pliersItem.mesh.position.copy(pliersItem.pos); pliersItem.mesh.visible = false;
+
+        keyItem.held = false; keyItem.visibleInWorld = false;
+        keyItem.pos.set(-4.2, 0.78, -11.15); keyItem.mesh.position.copy(keyItem.pos); keyItem.mesh.visible = false;
+
+        exitDoorObj.planksRemoved = false; exitDoorObj.wireCut = false; exitDoorObj.padlockUnlocked = false; exitDoorObj.opened = false;
+        plankGroup.visible = true; elecWire.visible = true; elecLedMat.color.setHex(0xff2222);
+        masterPadlock.visible = true; exitDoorPivot.rotation.y = 0;
+
+        clearBearTraps();
+        spawnBearTrap(5.8, 15.6); // Placed off-center in Basement East so it's fair & avoidable
+        resetPlayerToBedroom();
+        resetGranny();
+        updateHUD();
+      }
+
+      function safeExitPointerLock() {
+        try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
+      }
+
+      let lastStartTap = 0;
+      async function startGame() {
+        const now = Date.now();
+        if (now - lastStartTap < 350) return;
+        lastStartTap = now;
+
+        if (typeof window.THREE === "undefined") {
+          btnStart.textContent = "LOADING 3D...";
+          const loaded = await ensureThreeLoaded(true);
+          btnStart.textContent = "ENTER HOUSE";
+          if (!loaded) return;
+        }
+
+        try {
+          init3DSceneOnce();
+        } catch (err) {
+          const msg = "3D Graphics Error: " + (err && err.message ? err.message : String(err));
+          engineStatus.textContent = "⚠ " + msg;
+          engineStatus.className = "engine-status err";
+          showFatalError(msg);
+          return;
+        }
+
+        errorBanner.style.display = "none";
+        startScreen.classList.add("hidden");
+        pauseScreen.classList.add("hidden");
+        gameoverScreen.classList.add("hidden");
+        winScreen.classList.add("hidden");
+        hud.style.display = "block";
+
+        audio.init();
+        resetWorldForNewGame();
+        state.mode = "PLAYING";
+        handleResize();
+
+        try {
+          camera.position.set(player.x, player.y, player.z);
+          camera.rotation.set(player.pitch, player.yaw, 0, "YXZ");
+          renderer.render(scene, camera);
+        } catch (e) {}
+
+        showDayBanner(1, "LIBRARY (KEY) • KITCHEN (PLIERS) • BASEMENT (HAMMER)");
+        showToast("Granny is roaming the house. Use side rooms to slip past her!", 3400);
+      }
+
+      function togglePause() {
+        if (state.mode === "PLAYING") {
+          state.mode = "PAUSED";
+          safeExitPointerLock();
+          pauseScreen.classList.remove("hidden");
+        } else if (state.mode === "PAUSED") {
+          state.mode = "PLAYING";
+          pauseScreen.classList.add("hidden");
+        }
+      }
+
+      function returnToMenu() {
+        clearTimeout(state.scareTimer);
+        dayBanner.classList.remove("show");
+        jumpscareOverlay.classList.remove("active");
+        safeExitPointerLock();
+        state.mode = "MENU";
+        hud.style.display = "none";
+        pauseScreen.classList.add("hidden");
+        gameoverScreen.classList.add("hidden");
+        winScreen.classList.add("hidden");
+        startScreen.classList.remove("hidden");
+        dangerVignette.style.boxShadow = "inset 0 0 110px rgba(180, 0, 0, 0)";
+      }
+
+      function triggerJumpScare() {
+        if (state.mode !== "PLAYING") return;
+        state.mode = "JUMPSCARE";
+        state.trappedBy = null;
+        trapVignette.classList.remove("active");
+        trapEscapeUI.classList.remove("show");
+        safeExitPointerLock();
+
+        jumpscareOverlay.classList.add("active");
+        audio.playJumpScareScream();
+
+        clearTimeout(state.scareTimer);
+        state.scareTimer = setTimeout(() => {
+          jumpscareOverlay.classList.remove("active");
+          state.lives--;
+          state.day++;
+          updateHUD();
+
+          if (state.lives <= 0) {
+            state.mode = "GAMEOVER";
+            hud.style.display = "none";
+            dangerVignette.style.boxShadow = "inset 0 0 110px rgba(180, 0, 0, 0)";
+            const doneCount = (exitDoorObj.planksRemoved ? 1 : 0) + (exitDoorObj.wireCut ? 1 : 0) + (exitDoorObj.padlockUnlocked ? 1 : 0);
+            $("gameover-stats").textContent = `She caught you on Day 3. Main Door tasks completed: ${doneCount} / 3.`;
+            gameoverScreen.classList.remove("hidden");
+          } else {
+            resetPlayerToBedroom();
+            resetGranny();
+            state.mode = "PLAYING";
+            showDayBanner(state.day, `${state.lives} ${state.lives === 1 ? "LIFE" : "LIVES"} REMAINING`);
+            showToast("You woke up in the Bedroom. Granny is in another room!", 2800);
+          }
+        }, 1500);
+      }
+
+      function triggerVictory() {
+        state.mode = "WIN";
+        safeExitPointerLock();
+        audio.playEscapeFanfare();
+        hud.style.display = "none";
+        dangerVignette.style.boxShadow = "inset 0 0 110px rgba(180, 0, 0, 0)";
+
+        const totalSecs = Math.max(1, Math.round(state.elapsedSec));
+        const mins = Math.floor(totalSecs / 60);
+        const rem = totalSecs % 60;
+        const livesLost = Math.max(0, 3 - state.lives);
+        const timeFormatted = mins > 0 ? `${mins} মিনিট ${rem} সেকেন্ড` : `${totalSecs} সেকেন্ড`;
+
+        $("win-stats").textContent =
+          `আপনি মোট ${totalSecs} সেকেন্ডে গেমটি শেষ করেছেন এবং আপনার ${livesLost}টি লাইফ ফুরিয়েছে!`;
+        $("win-time-val").textContent = `${totalSecs} সেকেন্ড`;
+        $("win-time-sub").textContent = mins > 0 ? `(${timeFormatted})` : `Day ${state.day} Escape`;
+        $("win-lives-lost-val").textContent = `${livesLost}টি / 3টি`;
+        $("win-lives-left-sub").textContent =
+          livesLost === 0
+            ? "পারফেক্ট রান! ১টা লাইফও যায়নি ❤️❤️❤️"
+            : `বাকি লাইফ: ${state.lives}টি (${"❤️".repeat(Math.max(0, state.lives))}${"🖤".repeat(livesLost)})`;
+
+        // Track & display Best Escape Record
+        const prevBest = parseInt(safeStorageGet(BEST_TIME_KEY) || "0", 10);
+        let bestMsg = "";
+        if (!prevBest || totalSecs < prevBest) {
+          safeStorageSet(BEST_TIME_KEY, String(totalSecs));
+          bestMsg = `🏆 নতুন সেরা রেকর্ড: ${totalSecs} সেকেন্ড!`;
+        } else {
+          bestMsg = `🏆 আপনার সেরা রেকর্ড: ${prevBest} সেকেন্ড`;
+        }
+        $("win-best-record").textContent = bestMsg;
+
+        winScreen.classList.remove("hidden");
+      }
+
+      // =========================================================================
+      // 10. PLAYER ACTIONS
+      // =========================================================================
+      function collidesAt(nx, nz, r) {
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) return true;
+        }
+        return false;
+      }
+
+      function dropHeldItem(silent) {
+        if (!state.heldItem) return;
+        const item = state.heldItem;
+        state.heldItem = null; item.held = false; item.visibleInWorld = true;
+        const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
+        const dx = player.x + fwdX * 0.55, dz = player.z + fwdZ * 0.55;
+        const blocked = collidesAt(dx, dz, 0.25);
+        const dropX = blocked ? player.x : dx, dropZ = blocked ? player.z : dz;
+        item.pos.set(dropX, getFloorHeight(dropX, dropZ) + 0.08, dropZ);
+        item.mesh.position.copy(item.pos); item.mesh.visible = true;
+        updateHUD();
+        if (!silent) {
+          audio.playDropClatter();
+          showToast(`Dropped ${item.label}!`, 1800);
+          if (Math.hypot(granny.x - dropX, granny.z - dropZ) < 10) alertGrannyTo(dropX, dropZ, 2.5);
+        }
+      }
+
+      function handleUseTap() {
+        if (state.mode !== "PLAYING" || state.isHiding || state.trappedBy) return;
+        const obj = state.activeInteractable;
+        if (!obj) return;
+        handSwingAnim = 1.0;
+
+        if (obj.type === "item" && obj.visibleInWorld && !obj.held) {
+          if (state.heldItem) dropHeldItem(true);
+          state.heldItem = obj; obj.held = true; obj.visibleInWorld = false; obj.mesh.visible = false;
+          audio.playPickup(); updateHUD();
+          showToast(`Grabbed ${obj.label}! Bring it to the Main Exit Door!`, 2400);
+          return;
+        }
+        if (obj.type === "drawer") {
+          if (!obj.isOpen) {
+            obj.isOpen = true; audio.playCreak(0.45);
+            if (obj.hiddenItem && !obj.hiddenItem.held) {
+              obj.hiddenItem.visibleInWorld = true; obj.hiddenItem.mesh.visible = true;
+              showToast(`Found ${obj.hiddenItem.label}! Tap [GRAB] to pick it up.`, 2400);
+            } else if (obj.noteText) showToast(obj.noteText, 4000);
+          } else if (obj.noteText) showToast(obj.noteText, 3500);
+          return;
+        }
+        if (obj.type === "exit_door" && !obj.opened) {
+          const held = state.heldItem ? state.heldItem.id : null;
+          if (held === "hammer" && !obj.planksRemoved) {
+            obj.planksRemoved = true; plankGroup.visible = false; audio.playWoodBreak();
+            showToast("Task 1/3 Done: Wooden Planks pried off!", 2400); updateHUD();
+          } else if (held === "pliers" && !obj.wireCut) {
+            obj.wireCut = true; elecWire.visible = false; elecLedMat.color.setHex(0x28d656); audio.playWireCut();
+            showToast("Task 2/3 Done: Electric lock wire cut!", 2400); updateHUD();
+          } else if (held === "master_key" && !obj.padlockUnlocked) {
+            obj.padlockUnlocked = true; masterPadlock.visible = false; audio.playUnlock(false);
+            showToast("Task 3/3 Done: Master Padlock unlocked!", 2400); updateHUD();
+          } else {
+            audio.playUnlock(true);
+            const needed = [];
+            if (!obj.planksRemoved) needed.push("Hammer (Basement)");
+            if (!obj.wireCut) needed.push("Pliers (Kitchen)");
+            if (!obj.padlockUnlocked) needed.push("Master Key (Library)");
+            showToast(`Still need: ${needed.join(" • ")}`, 3000);
+            return;
+          }
+          if (obj.planksRemoved && obj.wireCut && obj.padlockUnlocked) {
+            obj.opened = true; audio.playCreak(0.85); showToast("DOOR OPEN! ESCAPING...", 2000);
+            setTimeout(triggerVictory, 750);
+          }
+        }
+      }
+
+      function handleHideToggle() {
+        if (state.mode !== "PLAYING" || state.trappedBy) return;
+        if (state.isHiding) {
+          state.isHiding = false; hideOverlay.className = "";
+          player.x = state.savedPos.x; player.z = state.savedPos.z; player.yaw = state.savedYaw;
+          state.currentHideSpot = null;
+          if (handRig) handRig.visible = true;
+          if (flashlight) flashlight.visible = state.flashlightOn;
+          if (flashlightCone) flashlightCone.visible = state.flashlightOn;
+          audio.playCreak(0.32);
+          return;
+        }
+        const spot = state.activeHideSpot;
+        if (!spot) return;
+        state.savedPos = { x: player.x, y: player.y, z: player.z };
+        state.savedYaw = player.yaw; state.isHiding = true; state.isCrouching = false; state.currentHideSpot = spot;
+        player.x = spot.hidePos.x; player.y = spot.hidePos.y; player.z = spot.hidePos.z;
+        player.yaw = spot.hideYaw; player.pitch = 0; player.vx = 0; player.vz = 0;
+        hideOverlay.className = spot.mode;
+        if (handRig) handRig.visible = false;
+        if (flashlight) flashlight.visible = false;
+        if (flashlightCone) flashlightCone.visible = false;
+        audio.playCreak(0.4); updateHUD(); showToast("HIDING — She will wander off to another room...", 2400);
+
+        // Immediately redirect Granny away after a quick glance so she NEVER camps your hiding spot!
+        if (granny.state === "CHASE" || granny.state === "SEARCH") {
+          granny.state = "PATROL";
+          granny.patrolTarget = pickNextPatrolRoom(true);
+          granny.idleTimer = 0.6;
+        }
+      }
+
+      function toggleCrouch() {
+        if (state.mode !== "PLAYING" || state.isHiding || state.trappedBy) return;
+        state.isCrouching = !state.isCrouching; updateHUD();
+      }
+
+      function toggleFlashlight() {
+        if (state.mode !== "PLAYING" || state.isHiding) return;
+        state.flashlightOn = !state.flashlightOn;
+        if (flashlight) flashlight.visible = state.flashlightOn;
+        if (flashlightCone) flashlightCone.visible = state.flashlightOn;
+        btnFlashlight.classList.toggle("off", !state.flashlightOn);
+        audio.playUnlock(true);
+      }
+
+      // =========================================================================
+      // 11. INPUT LISTENERS
+      // =========================================================================
+      window.addEventListener("keydown", (e) => {
+        const k = (e.key || "").toLowerCase();
+        keysDown[k] = true;
+        if (k === "escape" && (state.mode === "PLAYING" || state.mode === "PAUSED")) { togglePause(); return; }
+        if (state.mode !== "PLAYING") return;
+        if (k === "e" || k === "f") { state.holdingUse = true; if (!e.repeat) handleUseTap(); }
+        if (k === "c" || k === "shift") { if (!e.repeat) toggleCrouch(); }
+        if (k === "h") { if (!e.repeat) handleHideToggle(); }
+        if (k === "g" || k === "q") { if (!e.repeat) dropHeldItem(false); }
+        if (k === "l") { if (!e.repeat) toggleFlashlight(); }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const k = (e.key || "").toLowerCase();
+        keysDown[k] = false;
+        if (k === "e" || k === "f") state.holdingUse = false;
+      });
+
+      canvas.addEventListener("click", () => {
+        try { if (state.mode === "PLAYING" && canvas.requestPointerLock && !("ontouchstart" in window)) canvas.requestPointerLock(); } catch (e) {}
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (state.mode !== "PLAYING") return;
+        if (document.pointerLockElement === canvas) {
+          const sens = 0.0022 * state.lookSensitivity;
+          player.yaw -= e.movementX * sens;
+          player.pitch = Math.max(-1.18, Math.min(1.18, player.pitch - e.movementY * sens));
+        }
+      });
+
+      const maxJoyDist = 42;
+      canvas.addEventListener("touchstart", (e) => {
+        if (state.mode !== "PLAYING") return;
+        e.preventDefault();
+        const splitX = window.innerWidth * 0.45;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.clientX < splitX && !joystick.active) {
+            joystick.active = true; joystick.id = t.identifier;
+            joystick.originX = t.clientX; joystick.originY = t.clientY;
+            joystick.dx = 0; joystick.dy = 0;
+            floatingJoystick.style.left = `${t.clientX}px`; floatingJoystick.style.top = `${t.clientY}px`;
+            floatingJoystick.classList.add("active"); joystickHint.style.opacity = "0";
+            joystickKnob.style.transform = "translate(0px, 0px)";
+          } else if (t.clientX >= splitX && !lookTouch.active) {
+            lookTouch.active = true; lookTouch.id = t.identifier;
+            lookTouch.lastX = t.clientX; lookTouch.lastY = t.clientY;
+          }
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (state.mode !== "PLAYING") return;
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (joystick.active && t.identifier === joystick.id) {
+            let dx = t.clientX - joystick.originX, dy = t.clientY - joystick.originY;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxJoyDist) { dx = (dx / dist) * maxJoyDist; dy = (dy / dist) * maxJoyDist; }
+            joystick.dx = dx / maxJoyDist; joystick.dy = dy / maxJoyDist;
+            joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          } else if (lookTouch.active && t.identifier === lookTouch.id) {
+            const dx = t.clientX - lookTouch.lastX, dy = t.clientY - lookTouch.lastY;
+            lookTouch.lastX = t.clientX; lookTouch.lastY = t.clientY;
+            const sens = 0.0048 * state.lookSensitivity;
+            player.yaw -= dx * sens;
+            player.pitch = Math.max(-1.18, Math.min(1.18, player.pitch - dy * sens));
+          }
+        }
+      }, { passive: false });
+
+      function handleCanvasTouchEnd(e) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (joystick.active && t.identifier === joystick.id) {
+            joystick.active = false; joystick.id = null; joystick.dx = 0; joystick.dy = 0;
+            floatingJoystick.classList.remove("active"); joystickHint.style.opacity = "1";
+            joystickKnob.style.transform = "translate(0px, 0px)";
+          }
+          if (lookTouch.active && t.identifier === lookTouch.id) {
+            lookTouch.active = false; lookTouch.id = null;
+          }
+        }
+      }
+      canvas.addEventListener("touchend", handleCanvasTouchEnd);
+      canvas.addEventListener("touchcancel", handleCanvasTouchEnd);
+
+      btnUse.addEventListener("touchstart", (e) => {
+        e.preventDefault(); e.stopPropagation(); btnUse.classList.add("pressed");
+        state.holdingUse = true; handleUseTap();
+      }, { passive: false });
+      btnUse.addEventListener("touchend", (e) => { e.stopPropagation(); btnUse.classList.remove("pressed"); state.holdingUse = false; });
+      btnUse.addEventListener("touchcancel", () => { btnUse.classList.remove("pressed"); state.holdingUse = false; });
+      btnUse.addEventListener("mousedown", (e) => { e.stopPropagation(); state.holdingUse = true; handleUseTap(); });
+      window.addEventListener("mouseup", () => { state.holdingUse = false; });
+
+      function bindTapButton(el, fn) {
+        let lastT = 0;
+        el.addEventListener("touchstart", (e) => {
+          e.preventDefault(); e.stopPropagation(); lastT = Date.now(); el.classList.add("pressed"); fn();
+        }, { passive: false });
+        el.addEventListener("touchend", (e) => { e.stopPropagation(); el.classList.remove("pressed"); });
+        el.addEventListener("click", (e) => { e.stopPropagation(); if (Date.now() - lastT > 350) fn(); });
+      }
+      bindTapButton(btnCrouch, toggleCrouch);
+      bindTapButton(btnHide, handleHideToggle);
+      bindTapButton(btnDrop, () => dropHeldItem(false));
+      bindTapButton(btnFlashlight, toggleFlashlight);
+      bindTapButton(btnPause, togglePause);
+
+      function bindMenuBtn(el, fn) {
+        let lastRun = 0;
+        const trigger = (e) => {
+          if (e) e.preventDefault();
+          const now = Date.now();
+          if (now - lastRun < 350) return;
+          lastRun = now;
+          fn();
+        };
+        el.addEventListener("touchend", trigger, { passive: false });
+        el.addEventListener("click", trigger);
+      }
+      bindMenuBtn(btnStart, startGame);
+      bindMenuBtn(btnResume, togglePause);
+      bindMenuBtn(btnFullscreenPause, requestOptionalFullscreen);
+      bindMenuBtn(btnMutePause, () => audio.toggleMute());
+      bindMenuBtn(btnQuitPause, returnToMenu);
+      bindMenuBtn(btnRetryGameover, startGame);
+      bindMenuBtn(btnRetryWin, startGame);
+      bindMenuBtn(btnMenuGameover, returnToMenu);
+      bindMenuBtn(btnMenuWin, returnToMenu);
+
+      sensSlider.addEventListener("input", () => {
+        state.lookSensitivity = parseFloat(sensSlider.value) || 1.0;
+        sensVal.textContent = `${state.lookSensitivity.toFixed(1)}x`;
+      });
+
+      // =========================================================================
+      // 12. GAME UPDATE & 60 FPS RENDER LOOP
+      // =========================================================================
+      function updatePlayer(dt, now) {
+        if (state.safeGraceTimer > 0) state.safeGraceTimer = Math.max(0, state.safeGraceTimer - dt);
+        state.elapsedSec += dt;
+        if (timerPill) timerPill.textContent = "⏱ " + Math.floor(state.elapsedSec) + "s";
+
+        if (state.isHiding) {
+          camera.position.set(player.x, player.y, player.z);
+          camera.rotation.set(player.pitch, player.yaw, 0, "YXZ");
+          return;
+        }
+
+        if (state.trappedBy) {
+          player.vx = 0; player.vz = 0;
+          if (state.holdingUse) {
+            state.trapProgress = Math.min(1, state.trapProgress + dt / 1.05);
+            if (state.trapProgress >= 1) {
+              const t = state.trappedBy; t.active = false; scene.remove(t.mesh);
+              const idx = bearTraps.indexOf(t); if (idx >= 0) bearTraps.splice(idx, 1);
+              state.trappedBy = null; state.trapProgress = 0;
+              trapVignette.classList.remove("active"); trapEscapeUI.classList.remove("show");
+              audio.playUnlock(false); showToast("Broke free from Bear Trap! RUN!", 2000);
+            }
+          } else {
+            state.trapProgress = Math.max(0, state.trapProgress - dt * 0.22);
+          }
+          trapBarFill.style.width = `${Math.round(state.trapProgress * 100)}%`;
+          camera.position.set(player.x, getFloorHeight(player.x, player.z) + 1.15, player.z);
+          camera.rotation.set(player.pitch, player.yaw, 0, "YXZ");
+          return;
+        }
+
+        let inputF = 0, inputR = 0;
+        if (keysDown["w"] || keysDown["arrowup"]) inputF += 1;
+        if (keysDown["s"] || keysDown["arrowdown"]) inputF -= 1;
+        if (keysDown["d"] || keysDown["arrowright"]) inputR += 1;
+        if (keysDown["a"] || keysDown["arrowleft"]) inputR -= 1;
+        if (joystick.active) { inputF -= joystick.dy; inputR += joystick.dx; }
+        const mag = Math.hypot(inputF, inputR);
+        if (mag > 1) { inputF /= mag; inputR /= mag; }
+
+        const maxSpeed = state.isCrouching ? 2.25 : 3.95;
+        const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
+        const rightX = Math.cos(player.yaw), rightZ = -Math.sin(player.yaw);
+        const targetVx = (fwdX * inputF + rightX * inputR) * maxSpeed;
+        const targetVz = (fwdZ * inputF + rightZ * inputR) * maxSpeed;
+
+        const blend = Math.min(1, dt * (mag > 0.05 ? 12.0 : 14.0));
+        player.vx += (targetVx - player.vx) * blend;
+        player.vz += (targetVz - player.vz) * blend;
+
+        const stepX = player.vx * dt, stepZ = player.vz * dt;
+        if (!collidesAt(player.x + stepX, player.z, player.radius)) player.x += stepX; else player.vx = 0;
+        if (!collidesAt(player.x, player.z + stepZ, player.radius)) player.z += stepZ; else player.vz = 0;
+
+        const speedNow = Math.hypot(player.vx, player.vz);
+        const floorY = getFloorHeight(player.x, player.z);
+        player.eyeHeight += ((state.isCrouching ? 1.02 : 1.65) - player.eyeHeight) * Math.min(1, dt * 10);
+
+        let bobY = 0;
+        if (speedNow > 0.35) {
+          player.walkBob += dt * (state.isCrouching ? 6.5 : 9.8);
+          bobY = Math.sin(player.walkBob) * (state.isCrouching ? 0.025 : 0.05);
+          player.stepAcc += dt * (speedNow / 3.5);
+          if (player.stepAcc > (state.isCrouching ? 0.62 : 0.44)) {
+            player.stepAcc = 0;
+            const inBase = player.z > 8.8;
+            audio.playFootstep(state.isCrouching ? 0.045 : 0.13, inBase ? 1.15 : 1.0, inBase);
+          }
+        }
+
+        player.y = floorY + player.eyeHeight;
+        camera.position.set(player.x, player.y + bobY, player.z);
+        camera.rotation.set(player.pitch, player.yaw, 0, "YXZ");
+
+        if (handSwingAnim > 0) handSwingAnim = Math.max(0, handSwingAnim - dt * 4.5);
+        const swingOff = Math.sin(handSwingAnim * Math.PI) * 0.16;
+        const swayX = Math.cos(player.walkBob * 0.5) * 0.016 * Math.min(1, speedNow / 2.5);
+        const swayY = Math.sin(player.walkBob) * 0.014 * Math.min(1, speedNow / 2.5) + Math.sin(now * 0.0022) * 0.006;
+        handRig.position.set(0.32 + swayX, -0.31 + swayY + swingOff * 0.4, -0.52 - swingOff);
+        handRig.rotation.set(-swingOff * 1.4, 0, swayX * 1.8);
+
+        // Live Room Indicator across all 6 rooms
+        if (player.z > 8.8) roomLabel.textContent = "BASEMENT (পাতাল ঘর)";
+        else if (player.z > 2.8) roomLabel.textContent = "BASEMENT STAIRS";
+        else if (player.z < -5.0) roomLabel.textContent = player.x < 2.0 ? "LIBRARY (লাইব্রেরি)" : "KITCHEN (রান্নাঘর)";
+        else if (player.x < -2.0) roomLabel.textContent = "BEDROOM • UPPER FLOOR";
+        else if (player.x < 6.0) roomLabel.textContent = "HALLWAY • UPPER FLOOR";
+        else roomLabel.textContent = "EXIT FOYER • MAIN DOOR";
+
+        for (let i = 0; i < bearTraps.length; i++) {
+          const trap = bearTraps[i];
+          if (!trap.active) continue;
+          if (Math.hypot(trap.x - player.x, trap.z - player.z) < 0.58 && Math.abs(trap.y - floorY) < 0.8) {
+            state.trappedBy = trap; state.trapProgress = 0; audio.playBearTrapSnap();
+            trapVignette.classList.add("active"); trapEscapeUI.classList.add("show");
+            showToast("CAUGHT IN BEAR TRAP! HOLD [USE] TO BREAK FREE!", 3000);
+            if (Math.hypot(granny.x - player.x, granny.z - player.z) < 13) alertGrannyTo(player.x, player.z, 5.0);
+            break;
+          }
+        }
+      }
+
+      function updateInteractions(dt, now) {
+        allDrawers.forEach((d) => {
+          const target = d.isOpen ? 0.52 : 0;
+          d.openAmount += (target - d.openAmount) * Math.min(1, dt * 8);
+          d.drawerGroup.position.set(d.baseX + d.dirX * d.openAmount, 0.68, d.baseZ + d.dirZ * d.openAmount);
+          if (d.hiddenItem && !d.hiddenItem.held && d.hiddenItem.visibleInWorld) {
+            d.hiddenItem.pos.set(d.baseX + d.dirX * (d.openAmount + 0.12), 0.78, d.baseZ + d.dirZ * (d.openAmount + 0.12));
+            d.hiddenItem.mesh.position.copy(d.hiddenItem.pos);
+          }
+        });
+
+        for (let i = 0; i < worldItems.length; i++) {
+          const item = worldItems[i];
+          if (item.visibleInWorld && !item.held) {
+            item.toolMesh.rotation.z += dt * 1.4;
+            item.beacon.rotation.y += dt * 2.6;
+            item.beacon.position.y = 0.32 + Math.sin(now * 0.005 + i) * 0.06;
+          }
+        }
+        if (exitDoorObj.opened) exitDoorPivot.rotation.y += (-1.45 - exitDoorPivot.rotation.y) * Math.min(1, dt * 4);
+
+        if (state.trappedBy) {
+          btnUse.className = "thumb-btn trap-alert";
+          btnUse.querySelector(".lbl").textContent = "HOLD";
+          promptBox.style.display = "none"; crosshair.classList.remove("active");
+          return;
+        }
+
+        let bestHide = null, bestHideD = 2.65;
+        if (!state.isHiding) {
+          for (let i = 0; i < hidingSpots.length; i++) {
+            const h = hidingSpots[i];
+            const d = Math.hypot(h.interactPos.x - player.x, h.interactPos.z - player.z);
+            if (d < bestHideD && Math.abs(h.interactPos.y - player.y) < 2.2) { bestHideD = d; bestHide = h; }
+          }
+        }
+        state.activeHideSpot = bestHide;
+        btnHide.className = state.isHiding ? "thumb-btn hiding" : (bestHide ? "thumb-btn ready" : "thumb-btn");
+        btnHide.querySelector(".lbl").textContent = state.isHiding ? "EXIT" : "HIDE";
+
+        state.activeInteractable = null;
+        let promptText = "";
+        if (!state.isHiding) {
+          const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
+          let bestScore = Infinity;
+          for (let i = 0; i < interactables.length; i++) {
+            const obj = interactables[i];
+            if (obj.type === "item" && (!obj.visibleInWorld || obj.held)) continue;
+            if (obj.type === "drawer" && obj.isOpen && !obj.noteText) continue;
+            if (obj.type === "exit_door" && obj.opened) continue;
+            const dx = obj.pos.x - player.x, dz = obj.pos.z - player.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 3.25 || Math.abs(obj.pos.y - player.y) > 2.2) continue;
+            const dot = (dx * fwdX + dz * fwdZ) / (dist || 1);
+            if (dot < 0.28) continue;
+            const score = dist - dot * 1.15 + (obj.type === "item" ? -0.55 : 0);
+            if (score < bestScore) { bestScore = score; state.activeInteractable = obj; }
+          }
+          const a = state.activeInteractable;
+          if (a) {
+            if (a.type === "item") promptText = `Grab ${a.label}`;
+            else if (a.type === "drawer") promptText = a.isOpen ? "Read Note" : `Open ${a.label}`;
+            else if (a.type === "exit_door") {
+              const held = state.heldItem ? state.heldItem.id : null;
+              if (held === "hammer" && !a.planksRemoved) promptText = "Use Hammer: Pry Off Planks";
+              else if (held === "pliers" && !a.wireCut) promptText = "Use Pliers: Cut Electric Wire";
+              else if (held === "master_key" && !a.padlockUnlocked) promptText = "Use Master Key: Unlock Padlock";
+              else promptText = "Inspect Locked Main Door";
+            }
+          }
+        }
+
+        if (state.activeInteractable && promptText) {
+          promptBox.textContent = promptText; promptBox.style.display = "block";
+          crosshair.classList.add("active");
+          btnUse.className = "thumb-btn highlight";
+          btnUse.querySelector(".lbl").textContent = state.activeInteractable.type === "item" ? "GRAB" : "USE";
+        } else if (bestHide && !state.isHiding) {
+          promptBox.textContent = `Hide in ${bestHide.label}`; promptBox.style.display = "block";
+          crosshair.classList.add("active");
+          btnUse.className = "thumb-btn"; btnUse.querySelector(".lbl").textContent = "USE";
+        } else {
+          promptBox.style.display = "none"; crosshair.classList.remove("active");
+          btnUse.className = "thumb-btn"; btnUse.querySelector(".lbl").textContent = "USE";
+        }
+      }
+
+      function updateGranny(dt, now) {
+        if (ghostMedia.mode === "FRAMES" && ghostMedia.frames.length > 1) {
+          ghostMedia.frameTimer += dt;
+          if (ghostMedia.frameTimer >= 0.085) {
+            ghostMedia.frameTimer = 0;
+            ghostMedia.frameIdx = (ghostMedia.frameIdx + 1) % ghostMedia.frames.length;
+            syncGhostSpriteTexture();
+          }
+        }
+
+        const toPx = player.x - granny.x, toPz = player.z - granny.z;
+        const distToPlayer = Math.hypot(toPx, toPz);
+        const yDiff = Math.abs(getFloorHeight(granny.x, granny.z) - getFloorHeight(player.x, player.z));
+
+        // Fair Forward Vision Cone (Granny must actually LOOK toward you, not 360° X-ray!)
+        const gFwdX = Math.sin(granny.yaw), gFwdZ = Math.cos(granny.yaw);
+        const facingDot = distToPlayer > 0.01 ? (toPx * gFwdX + toPz * gFwdZ) / distToPlayer : 1;
+        const sightRange = state.isCrouching ? 5.2 : 7.6;
+        const hearDist = state.isCrouching ? 1.25 : 3.4;
+
+        const canDetect = !state.isHiding && state.safeGraceTimer <= 0;
+        const canSee = canDetect && distToPlayer < sightRange && (facingDot > 0.18 || distToPlayer < 1.8) && hasLineOfSight(granny.x, granny.z, player.x, player.z);
+        const hears = canDetect && distToPlayer < hearDist && yDiff < 1.6 && Math.hypot(player.vx, player.vz) > 0.75;
+
+        if (canSee || hears) {
+          if (granny.state !== "CHASE") {
+            granny.state = "CHASE";
+            granny.idleTimer = 0;
+            showToast("SHE SPOTTED YOU! LOOP THROUGH ANOTHER ROOM OR HIDE!", 1900);
+          }
+          granny.searchPos = { x: player.x, z: player.z };
+        } else if (granny.state === "CHASE") {
+          granny.state = "SEARCH";
+          granny.searchTimer = 2.4;
+        }
+
+        // Bear trap placement (rare, max 2, never on stairs or doorways)
+        granny.trapCooldown -= dt;
+        if (granny.trapCooldown <= 0 && granny.state === "PATROL" && granny.idleTimer <= 0) {
+          const onStairs = granny.z > 2.4 && granny.z < 9.2;
+          if (!onStairs && distToPlayer > 5.0) {
+            spawnBearTrap(granny.x, granny.z);
+            granny.trapCooldown = 34 + Math.random() * 12;
+          }
+        }
+
+        let targetX = granny.x, targetZ = granny.z, speed = 1.55;
+        let isIdleLooking = false;
+
+        if (granny.state === "CHASE") {
+          speed = 2.28; // Fair chase speed so player (3.95) can escape around loops!
+          if (hasLineOfSight(granny.x, granny.z, player.x, player.z)) {
+            targetX = player.x; targetZ = player.z;
+          } else {
+            const nextIdx = nextWaypointToward(nearestWaypoint(granny.x, granny.z), nearestWaypoint(player.x, player.z));
+            targetX = waypoints[nextIdx].x; targetZ = waypoints[nextIdx].z;
+          }
+        } else if (granny.state === "SEARCH" && granny.searchPos) {
+          speed = 1.82;
+          if (Math.hypot(granny.searchPos.x - granny.x, granny.searchPos.z - granny.z) > 0.85) {
+            if (hasLineOfSight(granny.x, granny.z, granny.searchPos.x, granny.searchPos.z)) {
+              targetX = granny.searchPos.x; targetZ = granny.searchPos.z;
+            } else {
+              const nextIdx = nextWaypointToward(nearestWaypoint(granny.x, granny.z), nearestWaypoint(granny.searchPos.x, granny.searchPos.z));
+              targetX = waypoints[nextIdx].x; targetZ = waypoints[nextIdx].z;
+            }
+          } else {
+            isIdleLooking = true;
+            granny.searchTimer -= dt;
+            if (granny.searchTimer <= 0) {
+              // Give up and roam to a DISTANT room instead of camping!
+              granny.state = "PATROL";
+              granny.patrolTarget = pickNextPatrolRoom(true);
+            }
+          }
+        } else {
+          // ROOM-TO-ROOM ROAMING PATROL
+          speed = 1.55;
+          if (granny.idleTimer > 0) {
+            isIdleLooking = true;
+            granny.idleTimer -= dt;
+            if (granny.idleTimer <= 0) {
+              granny.patrolTarget = pickNextPatrolRoom(state.isHiding);
+            }
+          } else {
+            const wp = waypoints[granny.patrolTarget];
+            if (Math.hypot(wp.x - granny.x, wp.z - granny.z) < 0.65) {
+              // Arrived at target room! Pause briefly to look around, then pick a NEW room!
+              granny.idleTimer = 1.4 + Math.random() * 1.2;
+              isIdleLooking = true;
+            } else {
+              const gNode = nearestWaypoint(granny.x, granny.z);
+              const nextIdx = hasLineOfSight(granny.x, granny.z, wp.x, wp.z)
+                ? granny.patrolTarget
+                : nextWaypointToward(gNode, granny.patrolTarget);
+              targetX = waypoints[nextIdx].x; targetZ = waypoints[nextIdx].z;
+            }
+          }
+        }
+
+        const dx = targetX - granny.x, dz = targetZ - granny.z, d = Math.hypot(dx, dz);
+        const isMoving = !isIdleLooking && d > 0.05;
+        const isChasing = granny.state === "CHASE";
+
+        if (isMoving) {
+          granny.x += (dx / d) * speed * dt;
+          granny.z += (dz / d) * speed * dt;
+          granny.walkPhase += dt * (isChasing ? 9.8 : 5.4);
+          granny.stepTimer += dt;
+          if (granny.stepTimer > (isChasing ? 0.36 : 0.6)) {
+            granny.stepTimer = 0;
+            if (distToPlayer < 13) audio.playFootstep(Math.max(0.02, (1 - distToPlayer / 13) * 0.24), 0.72, granny.z > 8.8);
+          }
+        }
+
+        // Smooth 3D rotation
+        let desiredYaw = granny.yaw;
+        if (isChasing) {
+          desiredYaw = Math.atan2(player.x - granny.x, player.z - granny.z);
+        } else if (isMoving) {
+          desiredYaw = Math.atan2(dx, dz);
+        } else if (isIdleLooking) {
+          desiredYaw = granny.yaw + Math.sin(now * 0.0022) * 0.025;
+        }
+        let yawDiff = desiredYaw - granny.yaw;
+        while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+        while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+        granny.yaw += yawDiff * Math.min(1, dt * (isChasing ? 9 : 5.5));
+
+        // Physical 3D Walking Animation
+        if (grannyRig) {
+          const gFloorY = getFloorHeight(granny.x, granny.z);
+          const stride = isMoving ? Math.sin(granny.walkPhase) : 0;
+          const lift = isMoving ? Math.abs(Math.sin(granny.walkPhase)) : 0;
+          const legAmp = isChasing ? 0.6 : 0.42;
+
+          grannyRig.root.position.set(granny.x, gFloorY, granny.z);
+          grannyRig.root.rotation.y = granny.yaw;
+          grannyRig.bodyPivot.position.y = lift * (isChasing ? 0.062 : 0.04);
+          grannyRig.bodyPivot.rotation.z = stride * (isChasing ? 0.055 : 0.032);
+          grannyRig.skirt.rotation.x = Math.abs(stride) * 0.08;
+
+          grannyRig.legL.rotation.x = stride * legAmp;
+          grannyRig.legR.rotation.x = -stride * legAmp;
+
+          if (isChasing) {
+            grannyRig.torsoGroup.rotation.x = 0.24;
+            grannyRig.armL.shoulder.rotation.x = -1.15 + stride * 0.25;
+            grannyRig.armL.elbow.rotation.x = -0.35;
+            grannyRig.armR.shoulder.rotation.x = -2.15 + Math.sin(granny.walkPhase * 1.4) * 0.35;
+            grannyRig.armR.elbow.rotation.x = -0.55;
+          } else {
+            grannyRig.torsoGroup.rotation.x = 0.16;
+            grannyRig.armL.shoulder.rotation.x = -stride * 0.42;
+            grannyRig.armL.elbow.rotation.x = -0.25;
+            grannyRig.armR.shoulder.rotation.x = stride * 0.35 - 0.35;
+            grannyRig.armR.elbow.rotation.x = -0.45;
+          }
+
+          const twitch = Math.sin(now * 0.017) * Math.sin(now * 0.043);
+          grannyRig.headGroup.rotation.z = (isChasing ? 0.14 : 0.05) * Math.sin(now * 0.004) + (twitch > 0.9 ? 0.2 : 0);
+          if (isChasing) {
+            let lookToP = Math.atan2(player.x - granny.x, player.z - granny.z) - granny.yaw;
+            while (lookToP > Math.PI) lookToP -= Math.PI * 2;
+            while (lookToP < -Math.PI) lookToP += Math.PI * 2;
+            grannyRig.headGroup.rotation.y = Math.max(-0.55, Math.min(0.55, lookToP));
+          } else if (isIdleLooking) {
+            grannyRig.headGroup.rotation.y = Math.sin(now * 0.003) * 0.52;
+          } else {
+            grannyRig.headGroup.rotation.y *= 0.9;
+          }
+        }
+
+        const danger = Math.max(0, 1 - Math.hypot(distToPlayer, yDiff * 1.4) / 8.8);
+        if (danger > 0.05) {
+          const pulse = 0.65 + 0.35 * Math.sin(now * 0.013);
+          dangerVignette.style.boxShadow = `inset 0 0 ${75 + danger * 95}px rgba(195, 0, 0, ${(danger * 0.68 * pulse).toFixed(2)})`;
+          audio.heartbeatTimer -= dt;
+          if (audio.heartbeatTimer <= 0) {
+            audio.playHeartbeat(0.32 + danger * 0.65);
+            audio.heartbeatTimer = Math.max(0.38, 1.15 - danger * 0.72);
+          }
+        } else {
+          dangerVignette.style.boxShadow = "inset 0 0 110px rgba(180, 0, 0, 0)";
+        }
+
+        if (canDetect && distToPlayer < 1.12 && yDiff < 1.3) triggerJumpScare();
+      }
+
+      let lastTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        if (!engineInitialized) return;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        if (state.mode === "JUMPSCARE" && ghostMedia.mode === "FRAMES" && ghostMedia.frames.length > 1) {
+          ghostMedia.frameTimer += dt;
+          if (ghostMedia.frameTimer >= 0.065) {
+            ghostMedia.frameTimer = 0;
+            ghostMedia.frameIdx = (ghostMedia.frameIdx + 1) % ghostMedia.frames.length;
+            jumpscareImg.src = ghostMedia.frames[ghostMedia.frameIdx].scareUrl || ghostMedia.frames[ghostMedia.frameIdx].src;
+          }
+        }
+
+        if (state.flashlightOn && !state.isHiding) {
+          const flick = Math.sin(now * 0.021) * Math.sin(now * 0.053);
+          flashlight.intensity = flick > 0.92 ? 1.4 : 2.35 + flick * 0.14;
+          beamMat.opacity = flick > 0.92 ? 0.018 : 0.042;
+        }
+        for (let i = 0; i < bulbMeshes.length; i++) {
+          const b = bulbMeshes[i];
+          const n = Math.sin(now * 0.009 + b.phase) * Math.sin(now * 0.024 + b.phase * 2);
+          b.mat.color.copy(b.baseColor).multiplyScalar(n > 0.86 ? 0.48 : 1.0);
+        }
+
+        const posAttr = dustGeo.attributes.position;
+        for (let i = 0; i < dustCount; i++) {
+          let y = posAttr.getY(i) + dt * 0.06;
+          const minY = i < 110 ? 0.2 : -3.5, maxY = i < 110 ? 3.3 : -0.4;
+          if (y > maxY) y = minY;
+          posAttr.setY(i, y);
+        }
+        posAttr.needsUpdate = true;
+
+        if (state.mode === "PLAYING") {
+          updatePlayer(dt, now);
+          updateInteractions(dt, now);
+          updateGranny(dt, now);
+        } else if (state.mode === "MENU") {
+          const t = now * 0.00028;
+          camera.position.set(-4.2 + Math.cos(t) * 1.4, 1.72, Math.sin(t) * 1.8);
+          camera.lookAt(2, 1.4, -4);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      function startAnimLoop() {
+        if (animLoopStarted) return;
+        animLoopStarted = true;
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+      }
+
+      function handleResize() {
+        checkOrientation();
+        if (!engineInitialized || !camera || !renderer) return;
+        const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 640);
+        const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 360);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      }
+      window.addEventListener("resize", handleResize);
+
+
+      // =========================================================================
+      // 13. PWA INSTALLABLE APP & OFFLINE SERVICE WORKER (SAFE ON FILE:// & HTTPS)
+      // =========================================================================
+      let deferredInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (btnInstallApp) btnInstallApp.style.display = "block";
+      });
+
+      if (btnInstallApp) {
+        bindMenuBtn(btnInstallApp, async () => {
+          if (!deferredInstallPrompt) return;
+          try {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+          } catch (e) {}
+          deferredInstallPrompt = null;
+          btnInstallApp.style.display = "none";
+        });
+      }
+
+      if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      ensureThreeLoaded(false).then((ok) => {
+        if (ok) {
+          try { init3DSceneOnce(); }
+          catch (err) { showFatalError("3D Init Warning: " + (err && err.message ? err.message : String(err))); }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
