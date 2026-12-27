@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-house-horror-v1";
+const CACHE_NAME = "the-house-horror-v6";
 const APP_ASSETS = [
   "./",
   "./index.html",
